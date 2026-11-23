@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Battleground</title>
+  <meta name="description" content="Type two fighters and let AI decide who wins.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header">
+    <h1 class="logo">Battle<span>ground</span></h1>
+    <p class="tagline">Type two fighters. Let the AI decide who wins.</p>
+  </header>
+
+  <main>
+
+    <!-- ========== ARENA: pick your fighters ========== -->
+    <section class="arena" aria-label="Choose your fighters">
+
+      <div class="corner corner--red">
+        <div class="portrait" id="portrait-a">
+          <span class="portrait__placeholder">?</span>
+        </div>
+        <label for="fighter-a" class="corner__label">Red corner</label>
+        <input type="text" id="fighter-a" class="fighter-input"
+               placeholder="e.g. Batman" maxlength="100" autocomplete="off">
+      </div>
+
+      <div class="vs" aria-hidden="true">VS</div>
+
+      <div class="corner corner--blue">
+        <div class="portrait" id="portrait-b">
+          <span class="portrait__placeholder">?</span>
+        </div>
+        <label for="fighter-b" class="corner__label">Blue corner</label>
+        <input type="text" id="fighter-b" class="fighter-input"
+               placeholder="e.g. A shark with legs" maxlength="100" autocomplete="off">
+      </div>
+
+    </section>
+
+    <div class="fight-row">
+      <button type="button" id="fight-btn" class="fight-btn">Fight!</button>
+      <p class="form-message" id="form-message" role="alert"></p>
+    </div>
+
+    <!-- ========== VERDICT ==========
+         Sample content for now so we can see the styling.
+         In Stage 3, JavaScript will fill this in. -->
+    <section class="verdict" id="verdict" aria-live="polite">
+      <p class="verdict__kicker">Official verdict</p>
+      <h2 class="verdict__headline" id="verdict-headline">The Caped Crusader Cleans House!</h2>
+
+      <div class="verdict__winner">
+        <span class="verdict__winner-label">Winner</span>
+        <span class="verdict__winner-name" id="verdict-winner">Batman</span>
+      </div>
+
+      <div class="verdict__odds">
+        <div class="odds-bar"><div class="odds-bar__fill" id="odds-fill" style="width: 72%"></div></div>
+        <span class="odds-label" id="odds-label">72% win chance</span>
+      </div>
+
+      <p class="verdict__commentary" id="verdict-commentary">
+        LADIES AND GENTLEMEN, WHAT A NIGHT! The crowd is on its feet as Gotham's
+        darkest knight steps into the ring against a shark that has, somehow, grown legs!
+      </p>
+
+      <ol class="verdict__story" id="verdict-story">
+        <li><strong>Round 1:</strong> The shark charges in, jaws snapping, but Batman vanishes in a cloud of smoke.</li>
+        <li><strong>Round 2:</strong> A batarang to the fin! The shark stumbles. Legs, it turns out, are hard.</li>
+        <li><strong>Final moment:</strong> Batman reels it in with a grappling hook and it's lights out!</li>
+      </ol>
+
+      <p class="verdict__move">
+        Finishing move: <strong id="verdict-move">The Gotham Tide Turner</strong>
+      </p>
+    </section>
+
+    <!-- ========== BATTLE DEX ========== -->
+    <section class="dex" aria-labelledby="dex-title">
+      <div class="dex__header">
+        <h2 id="dex-title" class="dex__title">Battle Dex</h2>
+        <span class="dex__count" id="dex-count">4 fighters</span>
+      </div>
+
+      <!-- Sample cards for now. In Stage 6, these come from localStorage. -->
+      <ul class="dex__grid" id="dex-grid">
+        <li class="dex-card">
+          <div class="dex-card__portrait">B</div>
+          <p class="dex-card__name">Batman</p>
+          <p class="dex-card__record"><span class="win">3W</span> · <span class="loss">1L</span></p>
+        </li>
+        <li class="dex-card">
+          <div class="dex-card__portrait">S</div>
+          <p class="dex-card__name">A shark with legs</p>
+          <p class="dex-card__record"><span class="win">0W</span> · <span class="loss">2L</span></p>
+        </li>
+        <li class="dex-card">
+          <div class="dex-card__portrait">G</div>
+          <p class="dex-card__name">Goku</p>
+          <p class="dex-card__record"><span class="win">5W</span> · <span class="loss">0L</span></p>
+        </li>
+        <li class="dex-card">
+          <div class="dex-card__portrait">G</div>
+          <p class="dex-card__name">Grandma with a frying pan</p>
+          <p class="dex-card__record"><span class="win">1W</span> · <span class="loss">1L</span></p>
+        </li>
+      </ul>
+
+      <p class="dex__empty" id="dex-empty" hidden>No fighters yet. Start a fight to fill your Dex!</p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Battleground · AI-judged fights for fun</p>
+  </footer>
+
+</body>
+</html>
