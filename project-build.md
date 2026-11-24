@@ -39,6 +39,8 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 ## 3. Make a fake fight work
 
 - Pressing FIGHT shows a made-up verdict (no AI yet, so it's free)
+- The judge **always names one winner**: no ties and no refusals, even for identical matchups
+- The verdict is **2–4 sentences max**: fun and playful, but the reasoning still makes sense
 - Block blank or identical names
 - Put it live on Vercel
 
