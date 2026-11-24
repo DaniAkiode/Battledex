@@ -52,6 +52,8 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 - Create your first serverless function: `api/fight.js`
 - It calls Claude, which returns a hyped commentary and a short fight story
+- Use the judge prompt in `api/_judge-prompt.js` as the system prompt
+- Define the verdict's shape with a **zod schema** (`winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability`) and ask Claude for structured output that matches it. The prompt doesn't describe the JSON, so the schema is the only place it's defined
 - Show a loading message while waiting, and a friendly error if it fails
 
 ✅ **Done when:** real fights work on the live site.
