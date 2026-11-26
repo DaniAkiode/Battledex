@@ -1,9 +1,7 @@
 {
   "name": "battleground",
   "version": "1.0.0",
-  "scripts": {
-    "dev": "vercel dev"
-  },
+  "scripts": {},
   "type": "module",
   "private": true,
   "dependencies": {

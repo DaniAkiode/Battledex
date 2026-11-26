@@ -11,7 +11,7 @@ Battleground: type two fighters, an AI judge (Claude) picks a winner with hyped 
 
 ## Running it
 
-- `npm install`, then `npm run dev` (runs `vercel dev`, which serves the page and the `/api` functions locally). Opening `index.html` directly won't work any more, because FIGHT calls `/api/fight`.
+- `npm install`, then `vercel dev` (serves the page and the `/api` functions locally). Don't add a `dev` script that calls `vercel dev`: Vercel runs the `dev` script itself, so it would call itself. Opening `index.html` directly won't work any more, because FIGHT calls `/api/fight`.
 - No build, lint or test setup exists.
 - The project is linked to Vercel (`.vercel/`). Secrets go in the git-ignored `.env` (template: `.env.example`) and in Vercel's Environment Variables: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. Without the Upstash vars, rate limiting is switched off.
 - `package.json` has `"type": "module"`; the `api/` files are ES modules.
