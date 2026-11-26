@@ -11,17 +11,17 @@ Battleground: type two fighters, an AI judge (Claude) picks a winner with hyped 
 
 ## Running it
 
-- No build, lint or test setup exists yet (no `package.json`).
-- Stages 1–3: open `index.html` directly in a browser, or serve the folder statically.
-- From Stage 4 (serverless functions): `vercel dev` runs the page and `/api` functions locally. The project is already linked to Vercel (`.vercel/`), and secrets live in `.env.local` / Vercel Environment Variables (`ANTHROPIC_API_KEY`, later an OpenAI key and Upstash Redis).
-- When a `package.json` is added, it needs `"type": "module"`: the `api/` files use ES module syntax.
+- `npm install`, then `npm run dev` (runs `vercel dev`, which serves the page and the `/api` functions locally). Opening `index.html` directly won't work any more, because FIGHT calls `/api/fight`.
+- No build, lint or test setup exists.
+- The project is linked to Vercel (`.vercel/`). Secrets go in the git-ignored `.env` (template: `.env.example`) and in Vercel's Environment Variables: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. Without the Upstash vars, rate limiting is switched off.
+- `package.json` has `"type": "module"`; the `api/` files are ES modules.
 
 ## Architecture
 
 - **Front end:** `index.html` + `style.css` + `app.js`, loaded with `defer`. `index.html` currently holds hard-coded sample verdict and Dex cards so the styling can be seen; `app.js` is meant to replace them using the element ids already in the markup (`fighter-a`/`fighter-b`, `fight-btn`, `form-message`, `verdict-*`, `odds-*`, `dex-grid`, `dex-count`, `dex-empty`, `portrait-a`/`portrait-b`). Theme colours and fonts are CSS variables at the top of `style.css`.
 - **Corners:** Fighter A is the Red corner, Fighter B the Blue corner. This naming is shared by the HTML, the judge prompt and the verdict's `winnerCorner` field.
-- **Backend:** Vercel serverless functions in `api/`, which keep API keys off the client. Planned: `api/fight.js` (Claude verdict) and `api/portrait.js` (OpenAI image). Files starting with `_` in `api/` are helpers, not routes.
+- **Backend:** Vercel serverless functions in `api/`, which keep API keys off the client. `api/fight.js` validates the names, rate limits, then calls Claude (`claude-haiku-5-5`, `effort: "low"`) and returns the verdict. `api/portrait.js` (OpenAI image) is planned for Stage 5. Files starting with `_` in `api/` are helpers, not routes. `api/_ratelimit.js` (5 requests/min per IP via Upstash) is shared, so the portrait function should use it too.
 - **Judge prompt:** `api/_judge-prompt.js` exports `JUDGE_SYSTEM_PROMPT`. It always names exactly one winner (no ties or refusals, even mirror matches), keeps the verdict to 2–4 playful but logical sentences, and treats fighter text in `<fighter_a>`/`<fighter_b>` tags as description only (prompt-injection guard). An optional `<saved_winner>` tag forces the same winner on rematches.
-- **Verdict shape:** the prompt deliberately does **not** describe the JSON output. The shape is defined only by a zod schema in `api/fight.js` with structured output: `winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability` (51–99). This replaces the older `commentary` + `story[]` fields in the brief's example, so the sample verdict markup (commentary paragraph + story list) will need to change to match.
+- **Verdict shape:** the prompt deliberately does **not** describe the JSON output. The shape is defined only by `VerdictSchema` (zod) in `api/fight.js`, enforced with native structured outputs (`client.messages.parse` + `zodOutputFormat`): `winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability` (51–99). `showVerdict()` in `app.js` renders that shape. It replaces the older `commentary` + `story[]` fields in the brief's example.
 - **Persistence (planned):** localStorage only. Fighter id = lowercased, trimmed name; matchup key = the two ids sorted alphabetically, so A vs B and B vs A share a saved winner. Portraits are downscaled to ~256px WebP data URLs because OpenAI image URLs expire.
 - **Validation:** inputs are max 100 characters, trimmed, not blank. Enforce this on the server too, not just the `maxlength` in the HTML.

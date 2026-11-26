@@ -207,6 +207,30 @@ h1, h2 {
   font-weight: 600;
 }
 
+/* While a fight is loading, the message line shows hype in gold instead of an error */
+.form-message--loading {
+  color: var(--gold);
+}
+
+/* Winner badge takes the colour of the winning corner */
+.verdict__winner.verdict__winner--red {
+  background: rgba(255, 59, 74, 0.12);
+  border-color: var(--red);
+}
+
+.verdict__winner--red .verdict__winner-label {
+  color: var(--red);
+}
+
+.verdict__winner.verdict__winner--blue {
+  background: rgba(47, 139, 255, 0.12);
+  border-color: var(--blue);
+}
+
+.verdict__winner--blue .verdict__winner-label {
+  color: var(--blue);
+}
+
 /* ---------- Verdict ---------- */
 .verdict {
   background: var(--panel);
@@ -273,6 +297,8 @@ h1, h2 {
 }
 
 .odds-bar__fill {
+  width: 0;
+  transition: width 0.8s ease-out;
   height: 100%;
   background: linear-gradient(90deg, var(--win), var(--gold));
   border-radius: 999px;
@@ -284,25 +310,10 @@ h1, h2 {
   white-space: nowrap;
 }
 
-.verdict__commentary {
+.verdict__text {
   font-size: 1.1rem;
   font-style: italic;
   margin: 0 0 16px;
-}
-
-.verdict__story {
-  margin: 0 0 16px;
-  padding-left: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-
-.verdict__story li {
-  background: var(--bg);
-  border-left: 4px solid var(--gold);
-  border-radius: 6px;
-  padding: 10px 14px;
 }
 
 .verdict__move {

@@ -165,9 +165,8 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 **Files:** `api/fight.js`, `api/portrait.js`, `README.md`, `style.css`
 
-1. **Rate limiting (5 requests per minute per IP):**
-   - Add Upstash Redis from the Vercel Marketplace (free tier)
-   - `npm install @upstash/ratelimit @upstash/redis`
+1. **Rate limiting (5 requests per minute per IP):** the code is already in `api/_ratelimit.js` and used by `/api/fight` (built early in Stage 4)
+   - Add Upstash Redis from the Vercel Marketplace (free tier), and put its REST URL and token in `.env` and Vercel. Until then, rate limiting is switched off.
    - Apply it to **both** `/api/fight` and `/api/portrait`
    - Return a `429` response and show "Whoa, slow down, champ!" in the page
    - Serverless functions don't share memory, which is why the counter has to live in Redis

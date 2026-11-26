@@ -54,35 +54,25 @@
     </div>
 
     <!-- ========== VERDICT ==========
-         Sample content for now so we can see the styling.
-         In Stage 3, JavaScript will fill this in. -->
-    <section class="verdict" id="verdict" aria-live="polite">
+         Hidden until the first fight. app.js fills it in from /api/fight. -->
+    <section class="verdict" id="verdict" aria-live="polite" hidden>
       <p class="verdict__kicker">Official verdict</p>
-      <h2 class="verdict__headline" id="verdict-headline">The Caped Crusader Cleans House!</h2>
+      <h2 class="verdict__headline" id="verdict-headline"></h2>
 
-      <div class="verdict__winner">
+      <div class="verdict__winner" id="verdict-winner-badge">
         <span class="verdict__winner-label">Winner</span>
-        <span class="verdict__winner-name" id="verdict-winner">Batman</span>
+        <span class="verdict__winner-name" id="verdict-winner"></span>
       </div>
 
       <div class="verdict__odds">
-        <div class="odds-bar"><div class="odds-bar__fill" id="odds-fill" style="width: 72%"></div></div>
-        <span class="odds-label" id="odds-label">72% win chance</span>
+        <div class="odds-bar"><div class="odds-bar__fill" id="odds-fill"></div></div>
+        <span class="odds-label" id="odds-label"></span>
       </div>
 
-      <p class="verdict__commentary" id="verdict-commentary">
-        LADIES AND GENTLEMEN, WHAT A NIGHT! The crowd is on its feet as Gotham's
-        darkest knight steps into the ring against a shark that has, somehow, grown legs!
-      </p>
-
-      <ol class="verdict__story" id="verdict-story">
-        <li><strong>Round 1:</strong> The shark charges in, jaws snapping, but Batman vanishes in a cloud of smoke.</li>
-        <li><strong>Round 2:</strong> A batarang to the fin! The shark stumbles. Legs, it turns out, are hard.</li>
-        <li><strong>Final moment:</strong> Batman reels it in with a grappling hook and it's lights out!</li>
-      </ol>
+      <p class="verdict__text" id="verdict-text"></p>
 
       <p class="verdict__move">
-        Finishing move: <strong id="verdict-move">The Gotham Tide Turner</strong>
+        Finishing move: <strong id="verdict-move"></strong>
       </p>
     </section>
 
