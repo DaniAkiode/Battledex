@@ -18,10 +18,18 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 1. Get set up
 
-- Install Node.js and the Vercel CLI
-- Create accounts: GitHub, Vercel, Anthropic, OpenAI
-- Set a **spend limit** on Anthropic and OpenAI (e.g. $5–10)
-- Make a GitHub repo for the project
+**Goal:** every tool and account you'll need, ready before you write any code.
+
+1. **Install Node.js** (the LTS version) from nodejs.org. Check it worked: `node -v` and `npm -v` both print a version.
+2. **Install the Vercel CLI:** `npm install -g vercel`, then `vercel login`.
+3. **Create accounts:** GitHub, Vercel (sign in with GitHub), Anthropic Console, OpenAI Platform.
+4. **Set spend limits** (e.g. $5–10/month):
+   - Anthropic Console → Settings → Limits
+   - OpenAI Platform → Settings → Limits
+
+   This is your real safety net if something goes wrong later.
+5. **Create API keys** in both consoles. Keep them somewhere safe for now; you won't use them until Stages 4 and 5. Never paste them into front-end code.
+6. **Make a GitHub repo**, clone it, and add a `.gitignore` with `.env*`, `node_modules/` and `.vercel/`.
 
 ✅ **Done when:** everything's installed and both spend limits are on.
 
@@ -29,8 +37,22 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 2. Build the page
 
-- HTML: title, two fighter inputs, FIGHT button, verdict area, Battle Dex section
-- CSS: make it look like a fight game, and check it on mobile
+**Goal:** a static page that looks like a fight game. Nothing works yet, and that's fine.
+
+**Files:** `index.html`, `style.css`, an empty `app.js`
+
+1. **HTML structure:**
+   - Header with the title and a tagline
+   - The arena: a **Red corner** (Fighter A) and **Blue corner** (Fighter B), each with a portrait box and a text input (`maxlength="100"`), with a big "VS" between them
+   - A **FIGHT!** button and a message line for errors
+   - A verdict area with headline, winner, win-chance bar, commentary and finishing move
+   - A Battle Dex section with a grid of fighter cards (portrait, name, wins/losses) and an "empty Dex" message
+2. **Fill it with sample content** (a fake verdict, 3–4 fake Dex cards) so you can see the styling. Give each part an `id` so JavaScript can fill it in later.
+3. **CSS:**
+   - Put colours and fonts in CSS variables at the top (`--red`, `--blue`, `--gold`…), so the whole look can change in one place
+   - Dark arena background, a bold display font (e.g. Bungee), red vs blue corners
+4. **Check on mobile:** open browser dev tools → device toolbar → try ~375px wide. The corners should stack and nothing should scroll sideways.
+5. **Deploy straight away:** run `vercel` in the project folder. Getting a live URL early means later deploys are boring.
 
 ✅ **Done when:** it looks good, even though nothing works yet.
 
@@ -38,11 +60,25 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 3. Make a fake fight work
 
-- Pressing FIGHT shows a made-up verdict (no AI yet, so it's free)
-- The judge **always names one winner**: no ties and no refusals, even for identical matchups
-- The verdict is **2–4 sentences max**: fun and playful, but the reasoning still makes sense
-- Block blank or identical names
-- Put it live on Vercel
+**Goal:** the whole fight flow works in the browser with a made-up verdict, so it costs nothing yet.
+
+**Files:** `app.js`, `index.html`
+
+1. **Read the inputs** when FIGHT is clicked, and trim spaces from both names.
+2. **Validate:**
+   - Block blank names
+   - Block identical names, compared lowercased and trimmed so "Batman" and " batman " count as the same
+   - Show the problem in the message line instead of using `alert()`
+3. **Make a fake verdict** with the same shape the real AI will return in Stage 4:
+   `winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability`
+   - Pick the winner at random and make `winProbability` a random number from 51 to 99
+   - Write a few template sentences that slot the names in
+4. **Follow the judge rules** from the start, so the fake judge matches the real one:
+   - The judge **always names one winner**: no ties and no refusals, even for identical matchups
+   - The verdict is **2–4 sentences max**: fun and playful, but the reasoning still makes sense
+5. **Show the verdict:** write a `showVerdict(verdict)` function that fills in the verdict area. Stage 4 reuses it unchanged, which is why the fake verdict's shape matters.
+6. **Update the sample markup:** replace the old commentary paragraph and round-by-round story list with one `verdict` paragraph, and hide the verdict area until the first fight.
+7. **Put it live:** `vercel --prod`, then test on your phone.
 
 ✅ **Done when:** the fake fight works on your live website.
 
@@ -50,11 +86,29 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 4. Real AI verdict
 
-- Create your first serverless function: `api/fight.js`
-- It calls Claude, which returns a hyped commentary and a short fight story
-- Use the judge prompt in `api/_judge-prompt.js` as the system prompt
-- Define the verdict's shape with a **zod schema** (`winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability`) and ask Claude for structured output that matches it. The prompt doesn't describe the JSON, so the schema is the only place it's defined
-- Show a loading message while waiting, and a friendly error if it fails
+**Goal:** swap the fake verdict for a real one from Claude, without exposing your API key.
+
+**Files:** `package.json`, `api/fight.js`, `api/_judge-prompt.js` (already written), `app.js`
+
+1. **Set up packages:** `npm init -y`, add `"type": "module"` to `package.json`, then `npm install @anthropic-ai/sdk zod`.
+2. **Add your key:**
+   - Put `ANTHROPIC_API_KEY=...` in `.env.local` for local testing
+   - Add the same variable in Vercel → Project → Settings → Environment Variables for the live site
+3. **Create your first serverless function, `api/fight.js`:**
+   - Only accept `POST` requests
+   - Validate on the server too: both names present, trimmed, max 100 characters, not identical. Send back a `400` error if they fail.
+   - Build the user message with the names in tags: `<fighter_a>…</fighter_a>` and `<fighter_b>…</fighter_b>`
+   - Call Claude with a fast, cheap model, using the judge prompt in `api/_judge-prompt.js` as the system prompt
+4. **Define the verdict shape with a zod schema** (`winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability`), and ask Claude for structured output that matches it.
+   - The prompt doesn't describe the JSON, so the schema is the only place it's defined
+   - Put the 51–99 limit for `winProbability` in the schema
+5. **Return the verdict** as JSON. If anything throws, return a `500` with a friendly message. Never send back the raw error or your key.
+6. **Call it from the browser:** in `app.js`, replace the fake verdict with `fetch("/api/fight", …)` and pass the result to `showVerdict()`.
+7. **Loading and errors:**
+   - Disable the FIGHT button while waiting
+   - Rotate loading messages like *"The crowd is going wild…"*
+   - If the call fails, show a friendly error and turn the button back on
+8. **Test locally with `vercel dev`** before deploying. Try normal fights, silly ones, and gaming attempts like "a god who always wins". The judge should laugh those off.
 
 ✅ **Done when:** real fights work on the live site.
 
@@ -62,9 +116,22 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 5. Fighter portraits
 
-- Create `api/portrait.js`, which asks OpenAI for one portrait per fighter
-- Show the verdict first, and portraits when they're ready
-- If an image is refused, show a placeholder instead
+**Goal:** an AI portrait for each fighter, which never slows down or breaks the verdict.
+
+**Files:** `api/portrait.js`, `app.js`, `style.css`
+
+1. **Install and set up OpenAI:** `npm install openai`, then add `OPENAI_API_KEY` to `.env.local` and to Vercel.
+2. **Create `api/portrait.js`:**
+   - Takes one fighter name and returns one image
+   - Use the smallest size and lowest quality that still look good, since images are the main cost
+   - Use **one art style in every prompt** (e.g. "bold cartoon trading-card portrait of …"), so the Dex looks like a matching set
+   - Validate the name on the server again (max 100 characters)
+3. **Order of events in `app.js`:**
+   - Show the verdict first
+   - Then request both portraits **at the same time** (`Promise.allSettled`), so one failing doesn't cancel the other
+   - Fade each portrait in when it arrives
+4. **Handle refusals:** OpenAI will sometimes refuse, especially unflattering pictures of real people. Have `api/portrait.js` return a clear "refused" response, and show a styled placeholder (*"Portrait blocked by the ref 🟥"*) instead of failing the fight.
+5. **Show a loading state** in each portrait box (a pulse or spinner) while you wait.
 
 ✅ **Done when:** both portraits show up after a fight.
 
@@ -72,9 +139,21 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 6. Battle Dex
 
-- Save fighters (name, portrait, wins/losses) in localStorage
-- Click a saved fighter to use them again (no new portrait needed)
-- The same matchup always has the same winner, with a new story each time
+**Goal:** fighters are saved, reusable and remembered, all inside the browser.
+
+**Files:** `app.js`, `index.html`, `style.css`
+
+1. **Save fighters** in localStorage as `{ id, name, portrait, wins, losses, createdAt }`.
+   - `id` = the name lowercased and trimmed
+2. **Shrink portraits before saving:** OpenAI image URLs expire, so draw each image onto a `<canvas>` at about 256px and save it with `canvas.toDataURL("image/webp", 0.8)` (~20–40KB each).
+3. **Be safe with storage:** wrap every localStorage read and write in `try/catch`. If saving fails, show a "Dex is full" message instead of crashing.
+4. **Draw the Dex** from saved data: replace the sample cards, update the fighter count, and show the "empty Dex" message when there are none.
+5. **Update records** after each fight: +1 win for the winner, +1 loss for the loser.
+6. **Pick from the Dex:** clicking a card fills a corner (the first empty one), and that fighter reuses their saved portrait, so no new image is needed.
+7. **Same matchup, same winner:**
+   - Make a matchup key from the two ids **sorted alphabetically**, so "A vs B" and "B vs A" are the same fight
+   - On the first fight, save the winner under that key
+   - On a rematch, send the saved winner to `api/fight.js`, which adds a `<saved_winner>` tag. The judge keeps the same winner but tells a new story with a different twist.
 
 ✅ **Done when:** your fighters are still there after refreshing the page.
 
@@ -82,7 +161,22 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 7. Launch
 
-- Add rate limiting (5 requests per minute)
-- Polish: animations, a mobile check, a README with screenshots
+**Goal:** safe to share publicly, and polished enough to show off.
+
+**Files:** `api/fight.js`, `api/portrait.js`, `README.md`, `style.css`
+
+1. **Rate limiting (5 requests per minute per IP):**
+   - Add Upstash Redis from the Vercel Marketplace (free tier)
+   - `npm install @upstash/ratelimit @upstash/redis`
+   - Apply it to **both** `/api/fight` and `/api/portrait`
+   - Return a `429` response and show "Whoa, slow down, champ!" in the page
+   - Serverless functions don't share memory, which is why the counter has to live in Redis
+2. **Double-check costs:** the spend limits are still on, and the portrait size and quality are as low as looks good.
+3. **Polish:**
+   - Animations: the VS slam, the verdict reveal, a win-chance bar that fills up
+   - A full mobile check on a real phone
+   - Visible keyboard focus and sensible tab order
+4. **README with screenshots:** what it is, the live link, screenshots, the tech stack, and how it works (serverless functions keep keys secret, localStorage holds the Dex).
+5. **Final deploy:** `vercel --prod`, then run a few fights on the live site from a fresh browser.
 
 ✅ **Done when:** you'd happily show it to an employer.
