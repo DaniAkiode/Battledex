@@ -3,7 +3,7 @@
 // Returns the judge's verdict, shaped by VerdictSchema below.
 
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { JUDGE_SYSTEM_PROMPT } from "./_judge-prompt.js";
 import { checkRateLimit } from "./_ratelimit.js";
@@ -76,14 +76,18 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await client.messages.parse({
-      model: "claude-haiku-5-5",
+    // The beta endpoint is only needed for `fallbacks`: if Sonnet declines a fight for
+    // policy reasons, the API retries it on a default fallback model in the same call.
+    const response = await client.beta.messages.parse({
+      model: "claude-sonnet-5-5",
       max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
       system: JUDGE_SYSTEM_PROMPT,
       messages: [{ role: "user", content: userMessage }],
       output_config: {
         effort: "low", // a short, fun verdict doesn't need deep thinking, so keep it fast and cheap
-        format: zodOutputFormat(VerdictSchema),
+        format: betaZodOutputFormat(VerdictSchema),
       },
     });
 
