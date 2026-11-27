@@ -124,14 +124,22 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 2. **Create `api/portrait.js`:**
    - Takes one fighter name and returns one image
    - Use the smallest size and lowest quality that still look good, since images are the main cost
-   - Use **one art style in every prompt** (e.g. "bold cartoon trading-card portrait of …"), so the Dex looks like a matching set
    - Validate the name on the server again (max 100 characters)
-3. **Order of events in `app.js`:**
+   - Use the shared rate limiter in `api/_ratelimit.js`
+3. **Shared art style template:** every image the app creates must use this exact style, so the Dex looks like a matching set.
+   - Save it once in `api/_art-style.js` (like `api/_judge-prompt.js`), and build every image prompt as *fighter name + template*. Never write the style out again anywhere else.
+   - The template:
+
+     > Bold flat-color illustration, thick black outlines, dynamic action pose, dramatic lighting, video game character art style. Keep it centered, filling most of the frame, isolated on a plain solid light grey background with no scenery. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. Illustration only, nothing else on the canvas.
+4. **Order of events in `app.js`:**
    - Show the verdict first
    - Then request both portraits **at the same time** (`Promise.allSettled`), so one failing doesn't cancel the other
    - Fade each portrait in when it arrives
-4. **Handle refusals:** OpenAI will sometimes refuse, especially unflattering pictures of real people. Have `api/portrait.js` return a clear "refused" response, and show a styled placeholder (*"Portrait blocked by the ref 🟥"*) instead of failing the fight.
-5. **Show a loading state** in each portrait box (a pulse or spinner) while you wait.
+5. **Two separate image errors.** A blocked image and a broken image are different problems, so keep them as different cases from server to screen:
+   - **Moderation-blocked:** OpenAI's safety system refused the prompt, which happens especially with unflattering pictures of real people. `api/portrait.js` spots OpenAI's moderation/content-policy error and returns its own clear code (e.g. `{ error: "moderation_blocked" }` with status `422`). The page shows a styled placeholder (*"Portrait blocked by the ref 🟥"*). Don't offer a retry: the same prompt will be blocked again.
+   - **Generic failure:** anything else, such as a timeout, network problem, rate limit or OpenAI outage. Return a different code (e.g. `{ error: "image_failed" }` with status `500`/`503`), and show a separate placeholder (*"The camera crew tripped 📷"*) with a **Retry** button, because trying again can work.
+   - Neither error ever breaks the fight: the verdict stays on screen either way.
+6. **Show a loading state** in each portrait box (a pulse or spinner) while you wait.
 
 ✅ **Done when:** both portraits show up after a fight.
 
