@@ -130,7 +130,9 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
    - Save it once in `api/_art-style.js` (like `api/_judge-prompt.js`), and build every image prompt as *fighter name + template*. Never write the style out again anywhere else.
    - The template:
 
-     > Bold flat-color illustration, thick black outlines, dynamic action pose, dramatic lighting, video game character art style. Keep it centered, filling most of the frame, isolated on a plain solid light grey background with no scenery. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. Illustration only, nothing else on the canvas.
+     > Sleek, high-tech futuristic style blending cyberpunk and sci-fi. Ultra-detailed, photorealistic 3D render, premium digital concept art, cinematic composition, 8K quality. Colour palette of electric blue, neon purple, deep black and subtle chrome accents. Cinematic lighting with glowing neon rim light, reflective surfaces, intricate details and a dramatic low-angle perspective. Show the subject in a dynamic action pose, centered and filling most of the frame. Behind it, a dark atmospheric futuristic cityscape with towering megastructures, glowing neon lights, holographic glows and futuristic transport, softly blurred in atmospheric fog so the subject stands out clearly. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. The image only, nothing else on the canvas.
+
+   - The fighter is always the focus; the futuristic city is only a soft, blurred background.
 4. **Order of events in `app.js`:**
    - Show the verdict first
    - Then request both portraits **at the same time** (`Promise.allSettled`), so one failing doesn't cancel the other
