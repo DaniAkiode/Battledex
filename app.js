@@ -1,6 +1,7 @@
 // Battleground – app logic
 // Stage 4: pressing FIGHT asks /api/fight for a real verdict from the AI judge.
-// Portraits (Stage 5) and the Battle Dex (Stage 6) come later.
+// Stage 5: once the verdict is showing, /api/portrait draws both fighters.
+// The Battle Dex (Stage 6) comes later.
 
 const MAX_NAME_LENGTH = 100;
 
@@ -26,6 +27,12 @@ const oddsFill = document.getElementById("odds-fill");
 const oddsLabel = document.getElementById("odds-label");
 const verdictText = document.getElementById("verdict-text");
 const moveEl = document.getElementById("verdict-move");
+
+const portraitA = document.getElementById("portrait-a");
+const portraitB = document.getElementById("portrait-b");
+
+// Goes up by one every fight. Portraits from an older fight that arrive late are ignored.
+let currentFight = 0;
 
 // ---------- Messages under the FIGHT button ----------
 function showError(text) {
@@ -110,6 +117,98 @@ async function requestVerdict(fighterA, fighterB) {
   return data;
 }
 
+// ---------- Portraits ----------
+// Thrown when /api/portrait fails. `code` is "moderation_blocked" or "image_failed".
+class PortraitError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function requestPortrait(name) {
+  let res;
+  try {
+    res = await fetch("/api/portrait", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+  } catch {
+    throw new PortraitError("image_failed", "Can't reach the camera crew.");
+  }
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.image) {
+    const code = data?.error === "moderation_blocked" ? "moderation_blocked" : "image_failed";
+    throw new PortraitError(code, data?.message ?? "The camera crew tripped.");
+  }
+  return data.image;
+}
+
+// Small helper to make an element with a class and some text.
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+// Puts a portrait box into one state: "empty", "loading", "image", "blocked" or "failed".
+function setPortrait(box, state, options = {}) {
+  box.className = `portrait portrait--${state}`;
+  box.setAttribute("aria-busy", state === "loading" ? "true" : "false");
+  box.replaceChildren();
+
+  if (state === "empty") {
+    box.append(make("span", "portrait__placeholder", "?"));
+  } else if (state === "loading") {
+    box.append(make("span", "portrait__status", "Drawing…"));
+  } else if (state === "image") {
+    const img = document.createElement("img");
+    img.alt = `Portrait of ${options.name}`;
+    img.addEventListener("load", () => img.classList.add("is-loaded")); // fades in (see CSS)
+    img.src = options.src;
+    box.append(img);
+  } else if (state === "blocked") {
+    // Moderation said no: show the ref's red card. No retry, it would be blocked again.
+    box.append(make("span", "portrait__icon", "🟥"), make("span", "portrait__status", "Portrait blocked by the ref"));
+  } else if (state === "failed") {
+    // Something broke: trying again can work, so offer a Retry button.
+    const retry = make("button", "portrait__retry", "Retry");
+    retry.type = "button";
+    retry.addEventListener("click", options.onRetry);
+    box.append(make("span", "portrait__icon", "📷"), make("span", "portrait__status", options.message), retry);
+  }
+}
+
+async function loadPortrait(box, name, fightId) {
+  setPortrait(box, "loading");
+  try {
+    const src = await requestPortrait(name);
+    if (fightId !== currentFight) return; // a newer fight has started
+    setPortrait(box, "image", { src, name });
+  } catch (error) {
+    if (fightId !== currentFight) return;
+    if (error.code === "moderation_blocked") {
+      setPortrait(box, "blocked");
+    } else {
+      setPortrait(box, "failed", {
+        message: error.message,
+        onRetry: () => loadPortrait(box, name, fightId),
+      });
+    }
+  }
+}
+
+// Both at the same time. allSettled means one failing never cancels the other.
+function loadPortraits(nameA, nameB, fightId) {
+  return Promise.allSettled([
+    loadPortrait(portraitA, nameA, fightId),
+    loadPortrait(portraitB, nameB, fightId),
+  ]);
+}
+
 // ---------- FIGHT! ----------
 async function startFight() {
   const nameA = inputA.value.trim();
@@ -121,6 +220,10 @@ async function startFight() {
     return;
   }
 
+  const fightId = ++currentFight;
+  setPortrait(portraitA, "empty");
+  setPortrait(portraitB, "empty");
+
   fightBtn.disabled = true;
   const stopLoading = startLoading();
 
@@ -128,6 +231,8 @@ async function startFight() {
     const verdict = await requestVerdict(nameA, nameB);
     stopLoading();
     showVerdict(verdict);
+    // Verdict first, portraits after. Not awaited: the FIGHT button comes back straight away.
+    loadPortraits(nameA, nameB, fightId);
   } catch (error) {
     stopLoading();
     // fetch() itself throws a TypeError when the network is down.

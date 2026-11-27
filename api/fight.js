@@ -56,7 +56,7 @@ export default async function handler(req, res) {
 
   // ---- Rate limit (5 per minute per IP) ----
   try {
-    const limit = await checkRateLimit(req);
+    const limit = await checkRateLimit(req, "fight", 5);
     if (!limit.ok) {
       res.setHeader("Retry-After", String(limit.retryAfter));
       return res.status(429).json({ error: "Whoa, slow down, champ! Try again in a minute." });

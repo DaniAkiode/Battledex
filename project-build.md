@@ -125,7 +125,7 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
    - Takes one fighter name and returns one image
    - Use the smallest size and lowest quality that still look good, since images are the main cost
    - Validate the name on the server again (max 100 characters)
-   - Use the shared rate limiter in `api/_ratelimit.js`
+   - Use the shared rate limiter in `api/_ratelimit.js`, with its own counter (10 a minute, since every fight needs 2 portraits)
 3. **Shared art style template:** every image the app creates must use this exact style, so the Dex looks like a matching set.
    - Save it once in `api/_art-style.js` (like `api/_judge-prompt.js`), and build every image prompt as *fighter name + template*. Never write the style out again anywhere else.
    - The template:
@@ -175,7 +175,7 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 1. **Rate limiting (5 requests per minute per IP):** the code is already in `api/_ratelimit.js` and used by `/api/fight` (built early in Stage 4)
    - Add Upstash Redis from the Vercel Marketplace (free tier), and put its REST URL and token in `.env` and Vercel. Until then, rate limiting is switched off.
-   - Apply it to **both** `/api/fight` and `/api/portrait`
+   - Already applied to **both** `/api/fight` (5 a minute) and `/api/portrait` (10 a minute), each with its own counter
    - Return a `429` response and show "Whoa, slow down, champ!" in the page
    - Serverless functions don't share memory, which is why the counter has to live in Redis
 2. **Double-check costs:** the spend limits are still on, and the portrait size and quality are as low as looks good.

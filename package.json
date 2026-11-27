@@ -8,6 +8,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@upstash/ratelimit": "^2.2.3",
     "@upstash/redis": "^1.41.1",
+    "openai": "^7.65.0",
     "zod": "^4.6.7"
   }
 }

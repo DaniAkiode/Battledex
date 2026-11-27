@@ -124,6 +124,85 @@ h1, h2 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease-in;
+}
+
+/* app.js adds .is-loaded once the image has downloaded, so it fades in */
+.portrait img.is-loaded {
+  opacity: 1;
+}
+
+.portrait--image {
+  border-style: solid;
+}
+
+.corner--red  .portrait--image { border-color: var(--red); }
+.corner--blue .portrait--image { border-color: var(--blue); }
+
+/* Loading, blocked and failed states stack an icon, a message and maybe a button */
+.portrait--loading,
+.portrait--blocked,
+.portrait--failed {
+  align-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+}
+
+.portrait--loading {
+  animation: portrait-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes portrait-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+.portrait--blocked {
+  border: 2px solid var(--loss);
+}
+
+.portrait--failed {
+  border-style: solid;
+}
+
+.portrait__icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.portrait__status {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.portrait--blocked .portrait__status {
+  color: var(--loss);
+}
+
+.portrait__retry {
+  justify-self: center;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--bg);
+  background: var(--gold);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+
+.portrait__retry:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait--loading { animation: none; }
+  .portrait img { transition: none; }
 }
 
 .portrait__placeholder {
