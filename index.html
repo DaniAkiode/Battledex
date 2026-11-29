@@ -19,9 +19,14 @@
   <header class="site-header">
     <h1 class="logo">Battle<span>ground</span></h1>
     <p class="tagline">Type two fighters. Let the AI decide who wins.</p>
+    <button type="button" id="dex-open-btn" class="nav-btn">Battle Dex</button>
   </header>
 
   <main>
+
+    <!-- ========== ARENA VIEW ==========
+         The arena and the Battle Dex are two views. app.js shows one at a time with `hidden`. -->
+    <div id="arena-view">
 
     <!-- ========== ARENA: pick your fighters ========== -->
     <section class="arena" aria-label="Choose your fighters">
@@ -74,43 +79,54 @@
       <p class="verdict__move">
         Finishing move: <strong id="verdict-move"></strong>
       </p>
+
+      <!-- Each fighter is only added to the Dex if the player chooses to save them -->
+      <div class="verdict__save" id="save-row" hidden>
+        <p class="verdict__save-text">Save to your Battle Dex:</p>
+        <div class="verdict__save-buttons">
+          <button type="button" id="save-a-btn" class="save-btn save-btn--red"></button>
+          <button type="button" id="save-b-btn" class="save-btn save-btn--blue"></button>
+        </div>
+      </div>
     </section>
 
-    <!-- ========== BATTLE DEX ========== -->
-    <section class="dex" aria-labelledby="dex-title">
+    </div>
+
+    <!-- ========== BATTLE DEX VIEW ==========
+         Cards are drawn by app.js from localStorage. -->
+    <section class="dex" id="dex-view" aria-labelledby="dex-title" hidden>
       <div class="dex__header">
-        <h2 id="dex-title" class="dex__title">Battle Dex</h2>
-        <span class="dex__count" id="dex-count">4 fighters</span>
+        <h2 id="dex-title" class="dex__title" tabindex="-1">Battle Dex</h2>
+        <span class="dex__count" id="dex-count">0 fighters</span>
       </div>
 
-      <!-- Sample cards for now. In Stage 6, these come from localStorage. -->
-      <ul class="dex__grid" id="dex-grid">
-        <li class="dex-card">
-          <div class="dex-card__portrait">B</div>
-          <p class="dex-card__name">Batman</p>
-          <p class="dex-card__record"><span class="win">3W</span> · <span class="loss">1L</span></p>
-        </li>
-        <li class="dex-card">
-          <div class="dex-card__portrait">S</div>
-          <p class="dex-card__name">A shark with legs</p>
-          <p class="dex-card__record"><span class="win">0W</span> · <span class="loss">2L</span></p>
-        </li>
-        <li class="dex-card">
-          <div class="dex-card__portrait">G</div>
-          <p class="dex-card__name">Goku</p>
-          <p class="dex-card__record"><span class="win">5W</span> · <span class="loss">0L</span></p>
-        </li>
-        <li class="dex-card">
-          <div class="dex-card__portrait">G</div>
-          <p class="dex-card__name">Grandma with a frying pan</p>
-          <p class="dex-card__record"><span class="win">1W</span> · <span class="loss">1L</span></p>
-        </li>
-      </ul>
+      <div class="dex__actions">
+        <button type="button" id="last-fight-btn" class="nav-btn" hidden>Back to last fight</button>
+        <button type="button" id="new-fight-btn" class="nav-btn nav-btn--primary">New fight</button>
+        <button type="button" id="clear-dex-btn" class="nav-btn nav-btn--danger-outline" hidden>Clear all</button>
+      </div>
 
-      <p class="dex__empty" id="dex-empty" hidden>No fighters yet. Start a fight to fill your Dex!</p>
+      <ul class="dex__grid" id="dex-grid"></ul>
+
+      <p class="dex__empty" id="dex-empty">No fighters yet. Start a fight to fill your Dex!</p>
     </section>
 
   </main>
+
+  <!-- ========== CONFIRM POP-UP ==========
+       Used before deleting one fighter or clearing the whole Dex. app.js fills in the text. -->
+  <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="confirm__body">
+      <img class="confirm__img" id="confirm-img" alt="" hidden>
+      <p class="confirm__icon" id="confirm-icon" aria-hidden="true">🗑️</p>
+      <h2 class="confirm__title" id="confirm-title"></h2>
+      <p class="confirm__text" id="confirm-text"></p>
+      <div class="confirm__actions">
+        <button type="submit" value="cancel" class="nav-btn" autofocus>Keep</button>
+        <button type="submit" value="confirm" class="nav-btn nav-btn--danger" id="confirm-ok">Delete</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer class="site-footer">
     <p>Battleground · AI-judged fights for fun</p>

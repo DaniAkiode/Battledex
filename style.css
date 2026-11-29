@@ -52,6 +52,53 @@ h1, h2 {
   margin: 0;
 }
 
+/* Make sure `hidden` always wins, even over a class that sets `display` */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Small round buttons (Battle Dex, Back to last fight, New fight) ---------- */
+.nav-btn {
+  font: inherit;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 10px 22px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.nav-btn:hover {
+  border-color: var(--gold);
+}
+
+.nav-btn--primary {
+  color: #1a1200;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.nav-btn--danger {
+  color: #1a0000;
+  background: var(--loss);
+  border-color: var(--loss);
+}
+
+.nav-btn--danger-outline {
+  color: var(--loss);
+}
+
+.nav-btn--danger-outline:hover {
+  border-color: var(--loss);
+}
+
+.nav-btn:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
 /* ---------- Header ---------- */
 .site-header {
   text-align: center;
@@ -74,7 +121,7 @@ h1, h2 {
 }
 
 .tagline {
-  margin: 8px 0 0;
+  margin: 8px 0 20px;
   color: var(--muted);
   font-size: 1.05rem;
 }
@@ -404,6 +451,65 @@ h1, h2 {
   color: var(--gold);
 }
 
+/* "Save to Battle Dex" row at the bottom of the verdict */
+.verdict__save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.verdict__save-text {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.verdict__save-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* One button per fighter, in their corner's colour */
+.save-btn {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis; /* long names get "…" instead of stretching the button */
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.save-btn--red  { border-color: var(--red); }
+.save-btn--blue { border-color: var(--blue); }
+.save-btn--red:hover:not(:disabled)  { background: rgba(255, 59, 74, 0.15); }
+.save-btn--blue:hover:not(:disabled) { background: rgba(47, 139, 255, 0.15); }
+
+/* Already in the Dex */
+.save-btn:disabled {
+  color: var(--win);
+  border-color: var(--win);
+  cursor: default;
+}
+
+.save-btn:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
 /* ---------- Battle Dex ---------- */
 .dex__header {
   display: flex;
@@ -423,6 +529,22 @@ h1, h2 {
   color: var(--muted);
 }
 
+.dex__title:focus {
+  outline: none; /* focused by app.js when the view opens, not by the player */
+}
+
+.dex__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+/* Push "Clear all" to the far right, away from the everyday buttons */
+#clear-dex-btn {
+  margin-left: auto;
+}
+
 .dex__grid {
   list-style: none;
   margin: 0;
@@ -432,24 +554,24 @@ h1, h2 {
   gap: 16px;
 }
 
+/* Each fighter is a mini trading card: picture on top, name plate below */
 .dex-card {
-  background: var(--panel);
-  border: 2px solid var(--panel-border);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(160deg, #262632, var(--panel));
+  border: 3px solid var(--gold);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 8px 8px 10px;
   text-align: center;
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
-}
-
-.dex-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .dex-card__portrait {
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: 8px;
+  border: 2px solid var(--panel-border);
   background: linear-gradient(160deg, #2a2a36, #15151c);
   display: grid;
   place-items: center;
@@ -466,9 +588,16 @@ h1, h2 {
 }
 
 .dex-card__name {
-  margin: 10px 0 2px;
-  font-weight: 600;
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--bg);
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
   line-height: 1.3;
+  overflow-wrap: anywhere;
   /* keep long names to two lines */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -476,19 +605,123 @@ h1, h2 {
   overflow: hidden;
 }
 
-.dex-card__record {
-  margin: 0;
+.dex-card__fight {
+  margin-top: auto;
+  font: inherit;
+  font-weight: 800;
   font-size: 0.85rem;
-  color: var(--muted);
+  color: #1a1200;
+  background: var(--gold);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
 }
 
-.dex-card__record .win  { color: var(--win); font-weight: 700; }
-.dex-card__record .loss { color: var(--loss); font-weight: 700; }
+.dex-card__delete {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: rgba(13, 13, 18, 0.8);
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dex-card__delete:hover {
+  color: var(--loss);
+  border-color: var(--loss);
+}
+
+.dex-card__fight:focus-visible,
+.dex-card__delete:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
 
 .dex__empty {
   color: var(--muted);
   text-align: center;
   padding: 32px 0;
+}
+
+/* ---------- Confirm pop-up (delete / clear all) ---------- */
+.confirm {
+  width: min(92vw, 380px);
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--loss);
+  border-radius: var(--radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 107, 107, 0.15);
+}
+
+.confirm[open] {
+  animation: confirm-pop 0.18s ease-out;
+}
+
+@keyframes confirm-pop {
+  from { transform: scale(0.92); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.confirm::backdrop {
+  background: rgba(5, 5, 8, 0.75);
+  backdrop-filter: blur(3px);
+}
+
+.confirm__body {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+
+.confirm__icon {
+  margin: 0;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.confirm__img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 3px solid var(--gold);
+  border-radius: 10px;
+}
+
+.confirm__title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.confirm__text {
+  margin: 0;
+  color: var(--muted);
+}
+
+.confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm[open] { animation: none; }
 }
 
 /* ---------- Footer ---------- */

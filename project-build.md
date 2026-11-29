@@ -149,23 +149,57 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ## 6. Battle Dex
 
-**Goal:** fighters are saved, reusable and remembered, all inside the browser.
+**Goal:** fighters are saved, listed, reusable and deletable, all inside the browser.
 
 **Files:** `app.js`, `index.html`, `style.css`
 
-1. **Save fighters** in localStorage as `{ id, name, portrait, wins, losses, createdAt }`.
-   - `id` = the name lowercased and trimmed
-2. **Shrink portraits before saving:** OpenAI image URLs expire, so draw each image onto a `<canvas>` at about 256px and save it with `canvas.toDataURL("image/webp", 0.8)` (~20–40KB each).
-3. **Be safe with storage:** wrap every localStorage read and write in `try/catch`. If saving fails, show a "Dex is full" message instead of crashing.
-4. **Draw the Dex** from saved data: replace the sample cards, update the fighter count, and show the "empty Dex" message when there are none.
-5. **Update records** after each fight: +1 win for the winner, +1 loss for the loser.
-6. **Pick from the Dex:** clicking a card fills a corner (the first empty one), and that fighter reuses their saved portrait, so no new image is needed.
-7. **Same matchup, same winner:**
-   - Make a matchup key from the two ids **sorted alphabetically**, so "A vs B" and "B vs A" are the same fight
-   - On the first fight, save the winner under that key
-   - On a rematch, send the saved winner to `api/fight.js`, which adds a `<saved_winner>` tag. The judge keeps the same winner but tells a new story with a different twist.
+**Storage basics**
 
-✅ **Done when:** your fighters are still there after refreshing the page.
+1. **One place for storage:** write small helpers, `loadFighters()` and `saveFighters(fighters)`, and use them everywhere. Nothing else touches localStorage directly.
+2. **Be safe:** wrap every read and write in `try/catch`. A failed read gives an empty Dex. A failed save shows a "Dex is full" message instead of crashing.
+
+**Save**
+
+3. **Fighter shape:** `{ id, name, portrait, wins, losses, createdAt }`
+   - `id` = the name lowercased and trimmed, so "Batman" and " batman " are the same fighter
+4. **Shrink portraits first:** OpenAI images are big and don't last, so draw each one onto a `<canvas>` at about 256px and save `canvas.toDataURL("image/webp", 0.8)` (~20–40KB).
+5. **The player chooses who to save:** after a fight, show one button per fighter under the verdict (**+ Save Batman**, **+ Save Goku**). Each saves only that fighter, then changes to **✓ Batman saved**.
+   - Fighters already in the Dex get +1 win or +1 loss straight away
+   - A new fighter is added (with this fight's result) only when their Save button is pressed, never as a duplicate
+
+**Dex view**
+
+6. **Its own view:** the Dex gets its own screen, separate from the arena. Use two sections and show one at a time by toggling `hidden`. No router or extra pages needed.
+7. **Open it** with a "Battle Dex" button in the header.
+8. **Two buttons at the top of the Dex view:**
+   - **Back to last fight:** returns to the arena showing your most recent fight (both fighters, portraits and verdict). Save that fight in localStorage too, so it survives a refresh. Hide the button until you've had a fight.
+   - **New fight:** returns to the arena with both corners and the verdict cleared, ready to type.
+
+**List**
+
+9. **Draw the Dex** from saved data, newest first: replace the sample cards, update the fighter count, and show the "empty Dex" message when there are none.
+10. **Mini trading cards:** each fighter is a styled card with the portrait on top and the name below. Give it a border, rounded corners and the theme colours, so the grid looks like a set of collectible cards.
+11. **No detail view:** a card only holds a picture and a name, so clicking it doesn't open anything.
+12. **Redraw after every change** (save, fight, delete), so the screen always matches what's stored.
+
+**Pick**
+
+13. **A small "Fight" button on each card** puts that fighter into the first empty corner and switches back to the arena. The fighter keeps their saved portrait, so no new image is needed.
+
+**Delete**
+
+14. **Add a small ✕ button** to each card, with an `aria-label` like "Delete Batman".
+15. **Confirm first** in a styled pop-up (a `<dialog>`, not the browser's plain `confirm()`): the fighter's portrait, "Delete Batman?", and **Keep** / **Delete** buttons. You can't undo this.
+16. **Remove everything about them:** the fighter and any saved matchups that include their `id`. If they were in your last fight, clear that too. Then redraw the Dex.
+17. **Clear all:** a **Clear all** button in the Dex view (hidden when the Dex is empty) uses the same pop-up, then removes every fighter, matchup and the last fight.
+
+**Rematches (same matchup, same winner)**
+
+18. **Matchup key:** the two ids **sorted alphabetically**, so "A vs B" and "B vs A" are the same fight.
+19. **First fight:** once both fighters are saved, save the winner under that key.
+20. **Rematch:** send the saved winner to `api/fight.js`, which adds a `<saved_winner>` tag. The judge keeps the same winner but tells a new story.
+
+✅ **Done when:** saved fighters are still there after a refresh, show as mini trading cards, can be picked for a new fight, "Back to last fight" and "New fight" both work, and deleted or cleared fighters stay gone.
 
 ---
 
