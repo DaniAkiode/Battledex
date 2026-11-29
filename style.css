@@ -540,6 +540,40 @@ h1, h2 {
   margin-bottom: 24px;
 }
 
+/* Storage meter: how full the browser's ~5MB of localStorage is */
+.storage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.storage__bar {
+  flex: 1;
+  max-width: 240px;
+  height: 8px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.storage__fill {
+  width: 0;
+  height: 100%;
+  background: var(--win);
+  border-radius: 999px;
+  transition: width 0.4s ease-out;
+}
+
+.storage--warning .storage__fill { background: var(--gold); }
+.storage--full .storage__fill    { background: var(--loss); }
+
+.storage__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* Push "Clear all" to the far right, away from the everyday buttons */
 #clear-dex-btn {
   margin-left: auto;

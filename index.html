@@ -37,7 +37,7 @@
         </div>
         <label for="fighter-a" class="corner__label">Red corner</label>
         <input type="text" id="fighter-a" class="fighter-input"
-               placeholder="e.g. Batman" maxlength="100" autocomplete="off">
+               placeholder="e.g. Batman" maxlength="50" autocomplete="off">
       </div>
 
       <div class="vs" aria-hidden="true">VS</div>
@@ -48,7 +48,7 @@
         </div>
         <label for="fighter-b" class="corner__label">Blue corner</label>
         <input type="text" id="fighter-b" class="fighter-input"
-               placeholder="e.g. A shark with legs" maxlength="100" autocomplete="off">
+               placeholder="e.g. A shark with legs" maxlength="50" autocomplete="off">
       </div>
 
     </section>
@@ -98,6 +98,12 @@
       <div class="dex__header">
         <h2 id="dex-title" class="dex__title" tabindex="-1">Battle Dex</h2>
         <span class="dex__count" id="dex-count">0 fighters</span>
+      </div>
+
+      <!-- How full localStorage is. Portraits take up most of the space. -->
+      <div class="storage" id="storage">
+        <div class="storage__bar"><div class="storage__fill" id="storage-fill"></div></div>
+        <span class="storage__label" id="storage-label"></span>
       </div>
 
       <div class="dex__actions">

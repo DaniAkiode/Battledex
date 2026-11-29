@@ -12,7 +12,8 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 - [ ] 4. Real AI verdict
 - [ ] 5. Fighter portraits
 - [ ] 6. Battle Dex
-- [ ] 7. Launch
+- [ ] 7. Image compression
+- [ ] 8. Launch
 
 ---
 
@@ -43,7 +44,7 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 1. **HTML structure:**
    - Header with the title and a tagline
-   - The arena: a **Red corner** (Fighter A) and **Blue corner** (Fighter B), each with a portrait box and a text input (`maxlength="100"`), with a big "VS" between them
+   - The arena: a **Red corner** (Fighter A) and **Blue corner** (Fighter B), each with a portrait box and a text input (`maxlength="50"`), with a big "VS" between them
    - A **FIGHT!** button and a message line for errors
    - A verdict area with headline, winner, win-chance bar, commentary and finishing move
    - A Battle Dex section with a grid of fighter cards (portrait, name, wins/losses) and an "empty Dex" message
@@ -96,7 +97,7 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
    - Add the same variable in Vercel → Project → Settings → Environment Variables for the live site
 3. **Create your first serverless function, `api/fight.js`:**
    - Only accept `POST` requests
-   - Validate on the server too: both names present, trimmed, max 100 characters, not identical. Send back a `400` error if they fail.
+   - Validate on the server too: both names present, trimmed, max 50 characters, not identical. Send back a `400` error if they fail.
    - Build the user message with the names in tags: `<fighter_a>…</fighter_a>` and `<fighter_b>…</fighter_b>`
    - Call Claude with a fast, cheap model, using the judge prompt in `api/_judge-prompt.js` as the system prompt
 4. **Define the verdict shape with a zod schema** (`winnerCorner`, `winner`, `loser`, `headline`, `verdict`, `finishingMove`, `winProbability`), and ask Claude for structured output that matches it.
@@ -124,7 +125,7 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 2. **Create `api/portrait.js`:**
    - Takes one fighter name and returns one image
    - Use the smallest size and lowest quality that still look good, since images are the main cost
-   - Validate the name on the server again (max 100 characters)
+   - Validate the name on the server again (max 50 characters)
    - Use the shared rate limiter in `api/_ratelimit.js`, with its own counter (10 a minute, since every fight needs 2 portraits)
 3. **Shared art style template:** every image the app creates must use this exact style, so the Dex looks like a matching set.
    - Save it once in `api/_art-style.js` (like `api/_judge-prompt.js`), and build every image prompt as *fighter name + template*. Never write the style out again anywhere else.
@@ -203,7 +204,46 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 ---
 
-## 7. Launch
+## 7. Image compression
+
+**Goal:** portraits are small enough that the Dex holds well over 10 fighters (aim for 50+) without filling localStorage.
+
+**Files:** `app.js`, `index.html`, `style.css`
+
+**Why it matters:** localStorage only gets about **5MB** per site, and images saved as text (data URLs) take about a third more space than the image itself. One uncompressed portrait can be over 1MB, so without compression the Dex is full after just a few fighters.
+
+**Measure first**
+
+1. **Log the sizes:** after each save, `console.log` each portrait's size (`portrait.length / 1024` ≈ KB) and the whole Dex's size. You can't improve what you don't measure.
+2. **Set a budget:** each portrait **≤ 25KB**, and the whole Dex under **~4MB**, which leaves room for records and matchups.
+
+**Compress to the budget**
+
+3. **Shrink to card size:** cards are about 160px wide, so 256px is plenty (it stays sharp on phones with high-resolution screens). Never save the full 1024px image.
+4. **Step the quality down:** start with `canvas.toDataURL("image/webp", 0.8)`. If it's over budget, try 0.7, then 0.6. If it's still too big, draw at 192px and try again.
+5. **Fallback format:** if the browser can't make WebP (the result doesn't start with `data:image/webp`), use `"image/jpeg"` instead. Never save a PNG: it's far bigger.
+6. **Square crop:** draw the centre square of the image, so nothing gets stretched and no space is wasted.
+
+**Store it smartly**
+
+7. **Portraits in their own keys:** save each portrait under its own key (e.g. `battleground:portrait:batman`), separate from the fighters list. Records stay small and quick to save, and one big image failing to save can't wipe out your wins and losses.
+8. **Clean up:** deleting a fighter, or pressing Clear all, removes their portrait keys too. Leftover images would quietly eat the space.
+
+**When it's nearly full**
+
+9. **Storage meter:** show "Dex storage: 1.2MB of ~5MB" in the Dex view, so the player can see how full it is.
+10. **Full Dex:** if a save fails (`QuotaExceededError`), keep the fighter's record but skip the portrait, and show *"Your Dex is full! Delete a few fighters to make room."* Never crash, and never lose saved fighters.
+
+**Test it**
+
+11. **Fill it up:** save 15+ fighters, refresh, and check they're all still there. The meter should match the logged sizes.
+12. **Force the limit:** in the browser console, fill localStorage with junk until it's full, then try to save a fighter. You should see the "Dex is full" message, not an error.
+
+✅ **Done when:** the logs show every portrait under 25KB, 15+ fighters survive a refresh, and a full Dex shows a friendly message instead of breaking.
+
+---
+
+## 8. Launch
 
 **Goal:** safe to share publicly, and polished enough to show off.
 

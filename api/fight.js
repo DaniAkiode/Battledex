@@ -8,7 +8,7 @@ import { z } from "zod";
 import { JUDGE_SYSTEM_PROMPT } from "./_judge-prompt.js";
 import { checkRateLimit } from "./_ratelimit.js";
 
-const MAX_NAME_LENGTH = 100;
+const MAX_NAME_LENGTH = 50; // same limit as app.js and api/portrait.js
 
 // The ONLY place the verdict's shape is defined. The judge prompt doesn't describe it:
 // structured outputs make Claude's reply match this schema.
@@ -41,11 +41,21 @@ export default async function handler(req, res) {
 
   // ---- Validate the fighters (the browser checks too, but never trust it) ----
   const { fighterA, fighterB, savedWinner } = req.body ?? {};
+
+  // Too long gets its own message, naming the corner, in the same tone as the page.
+  for (const [value, corner] of [[fighterA, "Red"], [fighterB, "Blue"]]) {
+    if (typeof value === "string" && value.trim().length > MAX_NAME_LENGTH) {
+      return res.status(400).json({
+        error: `Easy, champ! The ${corner} corner's name won't fit on the fight poster. Keep it to ${MAX_NAME_LENGTH} characters.`,
+      });
+    }
+  }
+
   const nameA = cleanName(fighterA);
   const nameB = cleanName(fighterB);
 
   if (!nameA || !nameB) {
-    return res.status(400).json({ error: `Both fighters need a name (up to ${MAX_NAME_LENGTH} characters).` });
+    return res.status(400).json({ error: "Both corners need a fighter!" });
   }
   if (nameA.toLowerCase() === nameB.toLowerCase()) {
     return res.status(400).json({ error: "A fighter can't fight themselves. Pick two different fighters!" });

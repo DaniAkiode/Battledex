@@ -2,8 +2,13 @@
 // Stage 4: pressing FIGHT asks /api/fight for a real verdict from the AI judge.
 // Stage 5: once the verdict is showing, /api/portrait draws both fighters.
 // Stage 6: the player can save fighters to the Battle Dex (localStorage), with records and rematches.
+// Stage 7: portraits are compressed to a size budget and stored in their own keys.
 
-const MAX_NAME_LENGTH = 100;
+const MAX_NAME_LENGTH = 50; // api/fight.js and api/portrait.js check this too
+
+// Shown when a name is too long. `corner` is "Red" or "Blue".
+const tooLongMessage = (corner) =>
+  `Easy, champ! The ${corner} corner's name won't fit on the fight poster. Keep it to ${MAX_NAME_LENGTH} characters.`;
 
 const LOADING_MESSAGES = [
   "The crowd is going wild…",
@@ -41,6 +46,9 @@ const dexEmpty = document.getElementById("dex-empty");
 const lastFightBtn = document.getElementById("last-fight-btn");
 const newFightBtn = document.getElementById("new-fight-btn");
 const clearDexBtn = document.getElementById("clear-dex-btn");
+const storageBox = document.getElementById("storage");
+const storageFill = document.getElementById("storage-fill");
+const storageLabel = document.getElementById("storage-label");
 
 const saveRow = document.getElementById("save-row");
 const saveABtn = document.getElementById("save-a-btn");
@@ -65,7 +73,7 @@ let arenaShowsLastFight = false;
 // The two Save buttons under the verdict save its fighters, one at a time.
 let shownFight = null;
 
-// Shrunk portraits drawn this visit, by fighter id. Used when a fighter is saved
+// Compressed portraits drawn this visit, by fighter id. Used when a fighter is saved
 // after their portrait arrived, and so unsaved fighters don't get drawn twice.
 const drawnPortraits = new Map();
 
@@ -73,10 +81,17 @@ const drawnPortraits = new Map();
 // The ONLY code that touches localStorage. Every read and write is wrapped in try/catch:
 // a broken read gives an empty result, a failed write shows "Dex is full".
 const STORAGE_KEYS = {
-  fighters: "battleground:fighters",   // [{ id, name, portrait, wins, losses, createdAt }]
+  fighters: "battleground:fighters",   // [{ id, name, wins, losses, createdAt }]
   matchups: "battleground:matchups",   // { "batman|goku": { ids: ["batman", "goku"], winner: "goku" } }
   lastFight: "battleground:lastFight", // { nameA, nameB, verdict }
 };
+
+// Each portrait has its own key, e.g. "battleground:portrait:batman", so the fighters
+// list stays small, and one big image failing to save can't lose anyone's record.
+const PORTRAIT_PREFIX = "battleground:portrait:";
+
+// Browsers give each site about 5MB of localStorage, counted in characters.
+const STORAGE_LIMIT = 5 * 1024 * 1024;
 
 function readStore(key, fallback) {
   try {
@@ -113,6 +128,57 @@ const saveMatchups = (matchups) => writeStore(STORAGE_KEYS.matchups, matchups);
 const loadLastFight = () => readStore(STORAGE_KEYS.lastFight, null);
 const saveLastFight = (fight) => writeStore(STORAGE_KEYS.lastFight, fight);
 
+const readPortrait = (id) => readStore(PORTRAIT_PREFIX + id, null);
+const writePortrait = (id, dataUrl) => writeStore(PORTRAIT_PREFIX + id, dataUrl);
+const removePortrait = (id) => writeStore(PORTRAIT_PREFIX + id, null);
+
+// Every key this site has saved (other code on the same site counts towards the 5MB too).
+function storageKeys() {
+  try {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+  } catch {
+    return [];
+  }
+}
+
+// How much of the ~5MB is used, in characters (≈ bytes, since data URLs are plain text).
+function storageUsed() {
+  try {
+    return storageKeys().reduce((total, key) => total + key.length + (localStorage.getItem(key)?.length ?? 0), 0);
+  } catch {
+    return 0;
+  }
+}
+
+// 25600 -> "25 KB", 1258291 -> "1.2 MB"
+function formatSize(chars) {
+  if (chars < 1024 * 1024) return `${Math.round(chars / 1024)} KB`;
+  return `${(chars / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// Runs once on page load:
+// - Dexes saved before Stage 7 kept the portrait inside each fighter. Move it to its own key.
+// - Remove portrait keys whose fighter no longer exists, so leftovers don't eat the space.
+function tidyStorage() {
+  const fighters = loadFighters();
+  let moved = false;
+  for (const fighter of fighters) {
+    if ("portrait" in fighter) {
+      if (fighter.portrait) writePortrait(fighter.id, fighter.portrait);
+      delete fighter.portrait;
+      moved = true;
+    }
+  }
+  if (moved) saveFighters(fighters);
+
+  const ids = new Set(fighters.map((f) => f.id));
+  for (const key of storageKeys()) {
+    if (key.startsWith(PORTRAIT_PREFIX) && !ids.has(key.slice(PORTRAIT_PREFIX.length))) {
+      writeStore(key, null);
+    }
+  }
+}
+
 // ---------- Fighters ----------
 // "Batman" and " batman " are the same fighter.
 const toId = (name) => name.trim().toLowerCase();
@@ -145,7 +211,6 @@ function applyResult(fighters, { nameA, nameB, verdict }, addNew, onlyName) {
       fighter = {
         id: toId(name),
         name,
-        portrait: drawnPortraits.get(toId(name)) ?? null,
         wins: 0,
         losses: 0,
         createdAt: Date.now(),
@@ -189,10 +254,14 @@ function saveShownFighter(corner) {
   const name = corner === "A" ? shownFight.nameA : shownFight.nameB;
   const fighters = loadFighters();
   applyResult(fighters, shownFight, true, name);
+  // The small record goes first. If the portrait then doesn't fit, the fighter is still saved.
   if (saveFighters(fighters)) {
     saveMatchup(shownFight, fighters); // only does something once both are saved
+    const portrait = drawnPortraits.get(toId(name));
+    if (portrait) writePortrait(toId(name), portrait);
   }
   renderDex();
+  logStorage();
 
   // The pressed button is now disabled, so move focus to the next useful button.
   const other = corner === "A" ? saveBBtn : saveABtn;
@@ -214,35 +283,70 @@ function updateSaveRow() {
   }
 }
 
-// Shrinks a portrait to about 256px, because full-size images would fill localStorage fast.
-function shrinkImage(src, size = 256) {
+// ---------- Portrait compression ----------
+// Each saved portrait must fit in this many characters (~25KB).
+const PORTRAIT_BUDGET = 25 * 1024;
+
+// Tried in order until one fits the budget: [size in px, quality from 0 to 1].
+// Cards are about 160px wide, so 256px stays sharp, even on high-resolution phone screens.
+const COMPRESSION_STEPS = [
+  [256, 0.8],
+  [256, 0.7],
+  [256, 0.6],
+  [192, 0.7],
+  [192, 0.6],
+];
+
+function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.addEventListener("load", () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      canvas.getContext("2d").drawImage(img, 0, 0, size, size);
-      let small = canvas.toDataURL("image/webp", 0.8);
-      // Some browsers (older Safari) can't make WebP and give a big PNG instead. Use JPEG then.
-      if (!small.startsWith("data:image/webp")) small = canvas.toDataURL("image/jpeg", 0.8);
-      resolve(small);
-    });
+    img.addEventListener("load", () => resolve(img));
     img.addEventListener("error", () => reject(new Error("Couldn't read the portrait.")));
     img.src = src;
   });
 }
 
+// Draws the centre square of the image at `size` px and returns it as a data URL.
+function drawSquare(img, size, quality) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+
+  const side = Math.min(img.naturalWidth, img.naturalHeight);
+  const x = (img.naturalWidth - side) / 2;
+  const y = (img.naturalHeight - side) / 2;
+  canvas.getContext("2d").drawImage(img, x, y, side, side, 0, 0, size, size);
+
+  const webp = canvas.toDataURL("image/webp", quality);
+  // Browsers that can't make WebP quietly hand back a big PNG instead. Use JPEG then.
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", quality);
+}
+
+// Shrinks a full-size portrait until it fits PORTRAIT_BUDGET.
+// Returns the smallest attempt, even if nothing fit (it's still far smaller than the original).
+async function compressPortrait(src) {
+  const img = await loadImage(src);
+  let best = null;
+  for (const [size, quality] of COMPRESSION_STEPS) {
+    const dataUrl = drawSquare(img, size, quality);
+    if (!best || dataUrl.length < best.dataUrl.length) best = { dataUrl, size, quality };
+    if (dataUrl.length <= PORTRAIT_BUDGET) break;
+  }
+  return best;
+}
+
 async function savePortrait(name, src) {
   try {
-    const small = await shrinkImage(src);
-    drawnPortraits.set(toId(name), small); // kept in case they're saved later
-    const fighters = loadFighters();
-    const fighter = fighters.find((f) => f.id === toId(name));
-    if (!fighter) return; // not saved (yet), so nothing to update
-    fighter.portrait = small;
-    saveFighters(fighters);
+    const { dataUrl, size, quality } = await compressPortrait(src);
+    drawnPortraits.set(toId(name), dataUrl); // kept in case they're saved later
+
+    const fits = dataUrl.length <= PORTRAIT_BUDGET ? "" : " (over budget)";
+    console.log(`[Dex] ${name}: ${formatSize(dataUrl.length)} at ${size}px, quality ${quality}${fits}`);
+
+    if (!findFighter(name)) return; // not saved (yet), so nothing to store
+    writePortrait(toId(name), dataUrl);
     renderDex();
+    logStorage();
   } catch (error) {
     console.error("Couldn't save portrait:", error);
   }
@@ -279,11 +383,12 @@ async function deleteFighter(fighter) {
     title: `Delete ${fighter.name}?`,
     text: "Their card, record and rematch results will be removed. You can't undo this.",
     okLabel: "Delete",
-    image: fighter.portrait,
+    image: readPortrait(fighter.id),
   });
   if (!ok) return;
 
   saveFighters(loadFighters().filter((f) => f.id !== fighter.id));
+  removePortrait(fighter.id);
 
   // Forget every matchup they were part of.
   const matchups = loadMatchups();
@@ -315,6 +420,9 @@ async function clearDex() {
   saveFighters([]);
   saveMatchups({});
   saveLastFight(null);
+  for (const key of storageKeys()) {
+    if (key.startsWith(PORTRAIT_PREFIX)) writeStore(key, null);
+  }
   arenaShowsLastFight = false;
   renderDex();
   dexTitle.focus();
@@ -352,9 +460,8 @@ function startLoading() {
 // Returns an error message, or null if the fighters are good to go.
 function validate(nameA, nameB) {
   if (!nameA || !nameB) return "Both corners need a fighter!";
-  if (nameA.length > MAX_NAME_LENGTH || nameB.length > MAX_NAME_LENGTH) {
-    return `Keep fighter names under ${MAX_NAME_LENGTH} characters.`;
-  }
+  if (nameA.length > MAX_NAME_LENGTH) return tooLongMessage("Red");
+  if (nameB.length > MAX_NAME_LENGTH) return tooLongMessage("Blue");
   if (nameA.toLowerCase() === nameB.toLowerCase()) {
     return "A fighter can't fight themselves. Pick two different fighters!";
   }
@@ -489,9 +596,10 @@ async function loadPortrait(box, name, fightId) {
   }
 }
 
-// Shows a fighter's saved portrait, or the "?" if they don't have one yet.
 // A fighter's portrait from the Dex, or one drawn earlier this visit.
-const knownPortrait = (name) => findFighter(name)?.portrait ?? drawnPortraits.get(toId(name));
+const knownPortrait = (name) => readPortrait(toId(name)) ?? drawnPortraits.get(toId(name));
+
+// Shows a fighter's saved portrait, or the "?" if they don't have one yet.
 
 function showSavedPortrait(box, name) {
   const saved = knownPortrait(name);
@@ -636,9 +744,10 @@ function makeCard(fighter) {
   const card = make("li", "dex-card");
 
   const art = make("div", "dex-card__portrait");
-  if (fighter.portrait) {
+  const portrait = readPortrait(fighter.id);
+  if (portrait) {
     const img = document.createElement("img");
-    img.src = fighter.portrait;
+    img.src = portrait;
     img.alt = ""; // the name is right underneath
     art.append(img);
   } else {
@@ -669,6 +778,22 @@ function renderDex() {
   clearDexBtn.hidden = fighters.length === 0;
   lastFightBtn.hidden = !loadLastFight();
   updateSaveRow(); // a save or delete can change what the verdict's save row says
+  updateStorageMeter();
+}
+
+// "Dex storage: 1.2 MB of ~5 MB", with a bar that turns gold, then red, as it fills.
+function updateStorageMeter() {
+  const used = storageUsed();
+  const percent = Math.min(100, (used / STORAGE_LIMIT) * 100);
+  storageFill.style.width = `${percent}%`;
+  storageLabel.textContent = `Dex storage: ${formatSize(used)} of ~5 MB`;
+  storageBox.classList.toggle("storage--warning", percent >= 70 && percent < 90);
+  storageBox.classList.toggle("storage--full", percent >= 90);
+}
+
+// Called after each save, so you can watch the sizes in the browser console.
+function logStorage() {
+  console.log(`[Dex] storage used: ${formatSize(storageUsed())} of ~5 MB`);
 }
 
 // ---------- Wire up the buttons ----------
@@ -680,7 +805,7 @@ clearDexBtn.addEventListener("click", clearDex);
 saveABtn.addEventListener("click", () => saveShownFighter("A"));
 saveBBtn.addEventListener("click", () => saveShownFighter("B"));
 
-for (const [input, box] of [[inputA, portraitA], [inputB, portraitB]]) {
+for (const [input, box, corner] of [[inputA, portraitA, "Red"], [inputB, portraitB, "Blue"]]) {
   // Pressing Enter in either box starts the fight too.
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !fightBtn.disabled) startFight();
@@ -692,7 +817,15 @@ for (const [input, box] of [[inputA, portraitA], [inputB, portraitB]]) {
       arenaShowsLastFight = false;
       setPortrait(box, "empty");
     }
+
+    // maxlength="50" quietly stops the typing, so say why when the limit is reached.
+    if (input.value.length >= MAX_NAME_LENGTH) {
+      showError(tooLongMessage(corner));
+    } else if (formMessage.textContent === tooLongMessage(corner)) {
+      clearMessage();
+    }
   });
 }
 
+tidyStorage();
 renderDex();

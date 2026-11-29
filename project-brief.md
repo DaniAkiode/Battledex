@@ -15,7 +15,7 @@ It's a public portfolio project, so it needs to be polished, cheap to run, and h
 **Done means:** a stranger can open the URL, type two fighters, press **FIGHT**, watch a loading state, read the commentary and see both portraits. Their fighters then appear in their Battle Dex and are still there after a page refresh.
 
 In scope:
-- Two text inputs (max ~100 characters each) and a FIGHT button
+- Two text inputs (max 50 characters each) and a FIGHT button
 - Validation: no blank names and no identical fighters; trim whitespace
 - Loading state: "The crowd is going wild…" style messages while waiting
 - Verdict shows first; portraits fade in when they're ready (images are slower)
@@ -79,7 +79,7 @@ Users will type things like "a god who always wins". Put fighter text inside cle
 ### Abuse and cost protection (minimal)
 - Rate limit by IP: **5 requests per minute**, applied to both `/api/fight` and `/api/portrait`.
 - Set a **monthly spend limit** in both the Anthropic and OpenAI consoles. This is the real safety net.
-- Reject inputs over 100 characters on the server, not just in the browser.
+- Reject inputs over 50 characters on the server, not just in the browser.
 
 ## 5. How a fight works
 

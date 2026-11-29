@@ -9,7 +9,7 @@ import OpenAI from "openai";
 import { buildPortraitPrompt } from "./_art-style.js";
 import { checkRateLimit } from "./_ratelimit.js";
 
-const MAX_NAME_LENGTH = 100;
+const MAX_NAME_LENGTH = 50; // same limit as app.js and api/fight.js
 
 // Cheapest settings that still look good: images are the app's main cost.
 const IMAGE_MODEL = "gpt-image-1-mini";
@@ -48,7 +48,7 @@ export default async function handler(req, res) {
   if (!name) {
     return res.status(400).json({
       error: "invalid_name",
-      message: `A portrait needs a fighter name (up to ${MAX_NAME_LENGTH} characters).`,
+      message: `That name won't fit in the camera frame! Keep it to ${MAX_NAME_LENGTH} characters.`,
     });
   }
 
