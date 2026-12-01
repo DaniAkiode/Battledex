@@ -39,6 +39,22 @@ const portraitB = document.getElementById("portrait-b");
 const arenaView = document.getElementById("arena-view");
 const dexView = document.getElementById("dex-view");
 const dexOpenBtn = document.getElementById("dex-open-btn");
+const arenaNavBtn = document.getElementById("arena-nav-btn");
+const dexNavCount = document.getElementById("dex-nav-count");
+
+const arenaEl = document.getElementById("arena");
+const cornerA = document.getElementById("corner-a");
+const cornerB = document.getElementById("corner-b");
+const countA = document.getElementById("count-a");
+const countB = document.getElementById("count-b");
+const fightProgress = document.getElementById("fight-progress");
+const quickPick = document.getElementById("quick-pick");
+const quickPickList = document.getElementById("quick-pick-list");
+const pickRedBtn = document.getElementById("pick-red-btn");
+const pickBlueBtn = document.getElementById("pick-blue-btn");
+const clearArenaBtn = document.getElementById("clear-arena-btn");
+const verdictNewBtn = document.getElementById("verdict-new-btn");
+const verdictDexBtn = document.getElementById("verdict-dex-btn");
 const dexTitle = document.getElementById("dex-title");
 const dexGrid = document.getElementById("dex-grid");
 const dexCount = document.getElementById("dex-count");
@@ -68,6 +84,9 @@ let currentFight = 0;
 // True while the arena is showing the most recent fight, so "Back to last fight"
 // can just switch views instead of rebuilding it.
 let arenaShowsLastFight = false;
+
+// Which corner the Quick pick chips fill: "A" (Red) or "B" (Blue).
+let pickCorner = "A";
 
 // The fight whose verdict is on screen ({ nameA, nameB, verdict }), or null.
 // The two Save buttons under the verdict save its fighters, one at a time.
@@ -252,6 +271,9 @@ function recordFight(fight) {
 function saveShownFighter(corner) {
   if (!shownFight) return;
   const name = corner === "A" ? shownFight.nameA : shownFight.nameB;
+  // Remember where the Save row is on screen. Saving can show the Quick pick row
+  // above it, which would push the page down, so we scroll back by the difference.
+  const rowTopBefore = saveRow.getBoundingClientRect().top;
   const fighters = loadFighters();
   applyResult(fighters, shownFight, true, name);
   // The small record goes first. If the portrait then doesn't fit, the fighter is still saved.
@@ -262,10 +284,13 @@ function saveShownFighter(corner) {
   }
   renderDex();
   logStorage();
+  window.scrollBy(0, saveRow.getBoundingClientRect().top - rowTopBefore);
 
-  // The pressed button is now disabled, so move focus to the next useful button.
+  // The pressed button is now disabled, so move focus to the next useful button
+  // close by (the other Save button, or "New fight"). preventScroll keeps the page
+  // exactly where it is: without it the browser jumps to whatever gets focus.
   const other = corner === "A" ? saveBBtn : saveABtn;
-  (other.disabled ? fightBtn : other).focus();
+  (other.disabled ? verdictNewBtn : other).focus({ preventScroll: true });
 }
 
 // One button per fighter: "+ Save Batman", or "✓ Batman saved" once they're in the Dex.
@@ -439,11 +464,17 @@ function clearMessage() {
   formMessage.textContent = "";
 }
 
-// Rotates through LOADING_MESSAGES. Returns a function that stops it.
+// Rotates through LOADING_MESSAGES, and puts the arena in its loading look
+// (scan lines on the portraits, a spinning VS, a sliding bar). Returns a function that stops it.
 function startLoading() {
   let i = 0;
   formMessage.classList.add("form-message--loading");
   formMessage.textContent = LOADING_MESSAGES[0];
+  clearResult();
+  arenaEl.classList.add("arena--loading");
+  fightProgress.hidden = false;
+  fightBtn.textContent = "Judging…";
+  clearArenaBtn.disabled = true; // no clearing mid-fight
 
   const timer = setInterval(() => {
     i = (i + 1) % LOADING_MESSAGES.length;
@@ -453,7 +484,36 @@ function startLoading() {
   return () => {
     clearInterval(timer);
     clearMessage();
+    arenaEl.classList.remove("arena--loading");
+    fightProgress.hidden = true;
+    fightBtn.textContent = "Fight!";
+    clearArenaBtn.disabled = false;
   };
+}
+
+// ---------- Winner and loser looks ----------
+// The winning corner glows gold with a WINNER badge; the loser is dimmed and greyed.
+function markResult(winnerCorner) {
+  cornerA.classList.toggle("corner--winner", winnerCorner === "A");
+  cornerA.classList.toggle("corner--loser", winnerCorner === "B");
+  cornerB.classList.toggle("corner--winner", winnerCorner === "B");
+  cornerB.classList.toggle("corner--loser", winnerCorner === "A");
+}
+
+function clearResult() {
+  for (const corner of [cornerA, cornerB]) {
+    corner.classList.remove("corner--winner", "corner--loser");
+  }
+}
+
+// "25 / 50" under each name box. Turns gold at the limit.
+function updateCounts() {
+  for (const [input, count] of [[inputA, countA], [inputB, countB]]) {
+    count.textContent = `${input.value.length} / ${MAX_NAME_LENGTH}`;
+    count.classList.toggle("corner__count--full", input.value.length >= MAX_NAME_LENGTH);
+  }
+  // "Clear arena" only makes sense when there's something to clear.
+  clearArenaBtn.hidden = inputA.value === "" && inputB.value === "";
 }
 
 // ---------- Validation ----------
@@ -480,6 +540,9 @@ function showVerdict(verdict) {
   // Colour the winner badge by corner: A = red, B = blue.
   winnerBadge.classList.toggle("verdict__winner--red", verdict.winnerCorner === "A");
   winnerBadge.classList.toggle("verdict__winner--blue", verdict.winnerCorner === "B");
+
+  // Make the winning corner glow and dim the loser.
+  markResult(verdict.winnerCorner);
 
   // Reset the bar to 0, then fill it on the next frame so it animates.
   oddsFill.style.width = "0";
@@ -666,7 +729,10 @@ function showView(name) {
   const showDex = name === "dex";
   arenaView.hidden = showDex;
   dexView.hidden = !showDex;
-  dexOpenBtn.hidden = showDex;
+  // Highlight the current view in the header nav.
+  const [current, other] = showDex ? [dexOpenBtn, arenaNavBtn] : [arenaNavBtn, dexOpenBtn];
+  current.setAttribute("aria-current", "page");
+  other.removeAttribute("aria-current");
   if (showDex) {
     renderDex();
     dexTitle.focus();
@@ -675,17 +741,27 @@ function showView(name) {
 }
 
 // Clears both corners and the verdict, ready for a brand new fight.
-function resetArena() {
+// Takes the finished fight off the screen (verdict, Save buttons, winner glow),
+// but leaves the fighters and their portraits in their corners.
+function clearFightResult() {
   currentFight++; // anything still loading for the old fight won't be shown
   arenaShowsLastFight = false;
   shownFight = null;
   saveRow.hidden = true;
+  verdictBox.hidden = true;
+  clearResult();
+}
+
+// Empties both corners as well.
+function resetArena() {
+  clearFightResult();
   inputA.value = "";
   inputB.value = "";
   setPortrait(portraitA, "empty");
   setPortrait(portraitB, "empty");
-  verdictBox.hidden = true;
   clearMessage();
+  updateCounts();
+  setPickCorner("A");
 }
 
 function newFight() {
@@ -702,6 +778,7 @@ function backToLastFight() {
     resetArena();
     inputA.value = last.nameA;
     inputB.value = last.nameB;
+    updateCounts();
     showSavedPortrait(portraitA, last.nameA);
     showSavedPortrait(portraitB, last.nameB);
     shownFight = last;
@@ -713,34 +790,57 @@ function backToLastFight() {
 }
 
 // "Fight" button on a Dex card: put that fighter in the first empty corner.
-function pickFighter(fighter) {
-  // A fight is on screen (or still loading), so picking someone starts a new one.
-  if (!verdictBox.hidden || fightBtn.disabled) resetArena();
+// The "Send to: Red | Blue" switch above the Quick pick chips.
+function setPickCorner(corner) {
+  pickCorner = corner;
+  pickRedBtn.setAttribute("aria-pressed", String(corner === "A"));
+  pickBlueBtn.setAttribute("aria-pressed", String(corner === "B"));
+}
 
-  // First empty corner. If both are full, replace the Blue corner.
-  const useRed = inputA.value.trim() === "";
-  const [input, box, otherInput] = useRed
-    ? [inputA, portraitA, inputB]
-    : [inputB, portraitB, inputA];
+// Puts a Dex fighter into the corner the player chose: "A" = Red, "B" = Blue.
+// Whoever was in that corner is replaced; the other corner is left alone.
+function pickFighter(fighter, corner) {
+  // Coming from the Dex view: go back to the arena (in the arena, stay where we are).
+  if (arenaView.hidden) showView("arena");
 
-  showView("arena");
-
-  if (toId(otherInput.value) === fighter.id) {
-    showError(`${fighter.name} is already in the ring. Pick someone else!`);
+  if (fightBtn.disabled) {
+    showError("Hold up! The judge is still deciding this one.");
     return;
   }
 
+  const [input, box, otherInput, otherCorner] = corner === "A"
+    ? [inputA, portraitA, inputB, "B"]
+    : [inputB, portraitB, inputA, "A"];
+
+  if (toId(otherInput.value) === fighter.id) {
+    showError(`${fighter.name} is already in the other corner. Pick someone else!`);
+    return;
+  }
+
+  // A finished fight is on screen: clear its result, but keep the other fighter.
+  if (!verdictBox.hidden) clearFightResult();
+
   input.value = fighter.name;
+  updateCounts();
   showSavedPortrait(box, fighter.name);
   clearMessage();
 
+  // Next pick goes to the other corner if that one is still empty.
+  if (otherInput.value.trim() === "") setPickCorner(otherCorner);
+
   // Jump to the next thing to do: the other corner if it's empty, otherwise FIGHT.
-  if (otherInput.value.trim() === "") otherInput.focus();
-  else fightBtn.focus();
+  // preventScroll: picking from the Quick pick row shouldn't move the page.
+  (otherInput.value.trim() === "" ? otherInput : fightBtn).focus({ preventScroll: true });
+}
+
+function clearArena() {
+  resetArena();
+  inputA.focus({ preventScroll: true });
 }
 
 // ---------- Draw the Battle Dex ----------
-function makeCard(fighter) {
+// `number` is the card's collector number: the newest card has the highest.
+function makeCard(fighter, number) {
   const card = make("li", "dex-card");
 
   const art = make("div", "dex-card__portrait");
@@ -754,17 +854,24 @@ function makeCard(fighter) {
     art.textContent = [...fighter.name][0].toUpperCase(); // first letter until a portrait exists
   }
 
-  const pick = make("button", "dex-card__fight", "Fight");
-  pick.type = "button";
-  pick.setAttribute("aria-label", `Pick ${fighter.name} to fight`);
-  pick.addEventListener("click", () => pickFighter(fighter));
+  // Two buttons: send this fighter to the Red corner or the Blue corner.
+  const pick = make("div", "dex-card__picks");
+  for (const [corner, label] of [["A", "Red"], ["B", "Blue"]]) {
+    const button = make("button", `dex-card__pick dex-card__pick--${label.toLowerCase()}`, label);
+    button.type = "button";
+    button.setAttribute("aria-label", `Put ${fighter.name} in the ${label} corner`);
+    button.addEventListener("click", () => pickFighter(fighter, corner));
+    pick.append(button);
+  }
 
   const remove = make("button", "dex-card__delete", "✕");
   remove.type = "button";
   remove.setAttribute("aria-label", `Delete ${fighter.name}`);
   remove.addEventListener("click", () => deleteFighter(fighter));
 
-  card.append(art, make("p", "dex-card__name", fighter.name), pick, remove);
+  const badge = make("span", "dex-card__number", `No. ${String(number).padStart(3, "0")}`);
+
+  card.append(art, badge, make("p", "dex-card__name", fighter.name), pick, remove);
   return card;
 }
 
@@ -772,8 +879,21 @@ function renderDex() {
   // Newest first
   const fighters = loadFighters().sort((x, y) => y.createdAt - x.createdAt);
 
-  dexGrid.replaceChildren(...fighters.map(makeCard));
-  dexCount.textContent = `${fighters.length} ${fighters.length === 1 ? "fighter" : "fighters"}`;
+  dexGrid.replaceChildren(...fighters.map((fighter, i) => makeCard(fighter, fighters.length - i)));
+  dexCount.textContent = `${fighters.length} ${fighters.length === 1 ? "fighter" : "fighters"} · newest first`;
+  dexNavCount.textContent = fighters.length ? `· ${fighters.length}` : "";
+
+  // Quick pick under the FIGHT button: the 4 newest fighters.
+  quickPickList.replaceChildren(
+    ...fighters.slice(0, 4).map((fighter) => {
+      const chip = make("button", "chip", fighter.name);
+      chip.type = "button";
+      chip.title = fighter.name;
+      chip.addEventListener("click", () => pickFighter(fighter, pickCorner));
+      return chip;
+    }),
+  );
+  quickPick.hidden = fighters.length === 0;
   dexEmpty.hidden = fighters.length > 0;
   clearDexBtn.hidden = fighters.length === 0;
   lastFightBtn.hidden = !loadLastFight();
@@ -799,6 +919,15 @@ function logStorage() {
 // ---------- Wire up the buttons ----------
 fightBtn.addEventListener("click", startFight);
 dexOpenBtn.addEventListener("click", () => showView("dex"));
+arenaNavBtn.addEventListener("click", () => showView("arena"));
+verdictNewBtn.addEventListener("click", newFight);
+clearArenaBtn.addEventListener("click", clearArena);
+pickRedBtn.addEventListener("click", () => setPickCorner("A"));
+pickBlueBtn.addEventListener("click", () => setPickCorner("B"));
+// Clicking into a name box also points the Quick pick at that corner.
+inputA.addEventListener("focus", () => setPickCorner("A"));
+inputB.addEventListener("focus", () => setPickCorner("B"));
+verdictDexBtn.addEventListener("click", () => showView("dex"));
 newFightBtn.addEventListener("click", newFight);
 lastFightBtn.addEventListener("click", backToLastFight);
 clearDexBtn.addEventListener("click", clearDex);
@@ -816,7 +945,9 @@ for (const [input, box, corner] of [[inputA, portraitA, "Red"], [inputB, portrai
     if (!fightBtn.disabled) {
       arenaShowsLastFight = false;
       setPortrait(box, "empty");
+      clearResult(); // a new name means a new fight, so the old winner glow goes
     }
+    updateCounts();
 
     // maxlength="50" quietly stops the typing, so say why when the limit is reached.
     if (input.value.length >= MAX_NAME_LENGTH) {
@@ -829,3 +960,4 @@ for (const [input, box, corner] of [[inputA, portraitA, "Red"], [inputB, portrai
 
 tidyStorage();
 renderDex();
+updateCounts();

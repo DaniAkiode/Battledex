@@ -8,18 +8,26 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
 
-  <!-- ==========!   HEADER ========== -->
+  <!-- ========== HEADER ========== -->
   <header class="site-header">
-    <h1 class="logo">Battle<span>ground</span></h1>
-    <p class="tagline">Type two fighters. Let the AI decide who wins.</p>
-    <button type="button" id="dex-open-btn" class="nav-btn">Battle Dex</button>
+    <div class="logo">
+      <svg class="logo__mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <path d="M17 2 31 10v14L17 32 3 24V10Z" fill="none" stroke="currentColor" stroke-width="2"></path>
+        <path d="M11 22 23 12M11 12l12 10" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round"></path>
+      </svg>
+      <span class="logo__text">Battle<span>ground</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Main">
+      <button type="button" id="arena-nav-btn" class="nav-link" aria-current="page">Arena</button>
+      <button type="button" id="dex-open-btn" class="nav-link">Battle Dex <span id="dex-nav-count"></span></button>
+    </nav>
   </header>
 
   <main>
@@ -28,67 +36,124 @@
          The arena and the Battle Dex are two views. app.js shows one at a time with `hidden`. -->
     <div id="arena-view">
 
-    <!-- ========== ARENA: pick your fighters ========== -->
-    <section class="arena" aria-label="Choose your fighters">
+      <section class="hero">
+        <p class="kicker">// The AI-judged arena</p>
+        <h1 class="hero__title">Two fighters enter.<br> <span>One walks out.</span></h1>
+        <p class="hero__text">Type any two fighters. The AI judge picks a winner, and both get a portrait drawn for your Battle Dex.</p>
+      </section>
 
-      <div class="corner corner--red">
-        <div class="portrait" id="portrait-a">
-          <span class="portrait__placeholder">?</span>
+      <!-- ========== ARENA: pick your fighters ==========
+           app.js adds .arena--loading while the judge thinks, and
+           .corner--winner / .corner--loser once the verdict is in. -->
+      <section class="arena" id="arena" aria-label="Choose your fighters">
+
+        <div class="corner corner--red" id="corner-a">
+          <div class="corner__badge" aria-hidden="true">
+            <svg width="44" height="32" viewBox="0 0 56 40"><path d="M4 34 8 8l12 12L28 2l8 18L48 8l4 26Z" fill="currentColor"></path></svg>
+            <span>Winner</span>
+          </div>
+          <div class="corner__top">
+            <span class="corner__tag">Red corner</span>
+            <span class="corner__sub">Fighter A</span>
+          </div>
+          <div class="portrait-frame">
+            <div class="portrait" id="portrait-a">
+              <span class="portrait__placeholder">?</span>
+            </div>
+          </div>
+          <div class="corner__name-row">
+            <label for="fighter-a" class="corner__label">Fighter name<span class="sr-only"> (Red corner)</span></label>
+            <span class="corner__count" id="count-a" aria-hidden="true">0 / 50</span>
+          </div>
+          <input type="text" id="fighter-a" class="fighter-input"
+                 placeholder="e.g. Grandma with a frying pan" maxlength="50" autocomplete="off">
         </div>
-        <label for="fighter-a" class="corner__label">Red corner</label>
-        <input type="text" id="fighter-a" class="fighter-input"
-               placeholder="e.g. Batman" maxlength="50" autocomplete="off">
-      </div>
 
-      <div class="vs" aria-hidden="true">VS</div>
+        <div class="vs" aria-hidden="true"><span>VS</span></div>
 
-      <div class="corner corner--blue">
-        <div class="portrait" id="portrait-b">
-          <span class="portrait__placeholder">?</span>
+        <div class="corner corner--blue" id="corner-b">
+          <div class="corner__badge" aria-hidden="true">
+            <svg width="44" height="32" viewBox="0 0 56 40"><path d="M4 34 8 8l12 12L28 2l8 18L48 8l4 26Z" fill="currentColor"></path></svg>
+            <span>Winner</span>
+          </div>
+          <div class="corner__top">
+            <span class="corner__tag">Blue corner</span>
+            <span class="corner__sub">Fighter B</span>
+          </div>
+          <div class="portrait-frame">
+            <div class="portrait" id="portrait-b">
+              <span class="portrait__placeholder">?</span>
+            </div>
+          </div>
+          <div class="corner__name-row">
+            <label for="fighter-b" class="corner__label">Fighter name<span class="sr-only"> (Blue corner)</span></label>
+            <span class="corner__count" id="count-b" aria-hidden="true">0 / 50</span>
+          </div>
+          <input type="text" id="fighter-b" class="fighter-input"
+                 placeholder="e.g. A shark with legs" maxlength="50" autocomplete="off">
         </div>
-        <label for="fighter-b" class="corner__label">Blue corner</label>
-        <input type="text" id="fighter-b" class="fighter-input"
-               placeholder="e.g. A shark with legs" maxlength="50" autocomplete="off">
-      </div>
 
-    </section>
+      </section>
 
-    <div class="fight-row">
-      <button type="button" id="fight-btn" class="fight-btn">Fight!</button>
-      <p class="form-message" id="form-message" role="alert"></p>
-    </div>
-
-    <!-- ========== VERDICT ==========
-         Hidden until the first fight. app.js fills it in from /api/fight. -->
-    <section class="verdict" id="verdict" aria-live="polite" hidden>
-      <p class="verdict__kicker">Official verdict</p>
-      <h2 class="verdict__headline" id="verdict-headline"></h2>
-
-      <div class="verdict__winner" id="verdict-winner-badge">
-        <span class="verdict__winner-label">Winner</span>
-        <span class="verdict__winner-name" id="verdict-winner"></span>
-      </div>
-
-      <div class="verdict__odds">
-        <div class="odds-bar"><div class="odds-bar__fill" id="odds-fill"></div></div>
-        <span class="odds-label" id="odds-label"></span>
-      </div>
-
-      <p class="verdict__text" id="verdict-text"></p>
-
-      <p class="verdict__move">
-        Finishing move: <strong id="verdict-move"></strong>
-      </p>
-
-      <!-- Each fighter is only added to the Dex if the player chooses to save them -->
-      <div class="verdict__save" id="save-row" hidden>
-        <p class="verdict__save-text">Save to your Battle Dex:</p>
-        <div class="verdict__save-buttons">
-          <button type="button" id="save-a-btn" class="save-btn save-btn--red"></button>
-          <button type="button" id="save-b-btn" class="save-btn save-btn--blue"></button>
+      <div class="fight-row">
+        <div class="fight-row__buttons">
+          <button type="button" id="fight-btn" class="fight-btn">Fight!</button>
+          <!-- Shown whenever a corner has a name in it -->
+          <button type="button" id="clear-arena-btn" class="clear-arena-btn" hidden>✕ Clear arena</button>
         </div>
+        <div class="fight-progress" id="fight-progress" hidden><div class="fight-progress__bar"></div></div>
+        <p class="form-message" id="form-message" role="alert"></p>
       </div>
-    </section>
+
+      <!-- Quick pick: the newest few Dex fighters. Hidden while the Dex is empty. -->
+      <section class="quick-pick" id="quick-pick" aria-label="Quick pick from your Battle Dex" hidden>
+        <span class="quick-pick__label">Or pick from your Dex</span>
+        <!-- Which corner a picked fighter goes into. app.js keeps aria-pressed up to date. -->
+        <div class="corner-switch" role="group" aria-label="Send the picked fighter to">
+          <span class="corner-switch__label">Send to</span>
+          <button type="button" id="pick-red-btn" class="corner-switch__btn corner-switch__btn--red" aria-pressed="true">Red</button>
+          <button type="button" id="pick-blue-btn" class="corner-switch__btn corner-switch__btn--blue" aria-pressed="false">Blue</button>
+        </div>
+        <div class="quick-pick__list" id="quick-pick-list"></div>
+      </section>
+
+      <!-- ========== VERDICT ==========
+           Hidden until the first fight. app.js fills it in from /api/fight. -->
+      <section class="verdict" id="verdict" aria-live="polite" hidden>
+        <p class="verdict__kicker">Official verdict</p>
+        <h2 class="verdict__headline" id="verdict-headline"></h2>
+
+        <div class="verdict__meta">
+          <div class="verdict__winner" id="verdict-winner-badge">
+            <span class="verdict__winner-label">Winner</span>
+            <span class="verdict__winner-name" id="verdict-winner"></span>
+          </div>
+          <div class="verdict__odds">
+            <div class="odds-bar"><div class="odds-bar__fill" id="odds-fill"></div></div>
+            <span class="odds-label" id="odds-label"></span>
+          </div>
+        </div>
+
+        <p class="verdict__text" id="verdict-text"></p>
+
+        <p class="verdict__move">
+          Finishing move · <strong id="verdict-move"></strong>
+        </p>
+
+        <!-- Each fighter is only added to the Dex if the player chooses to save them -->
+        <div class="verdict__save" id="save-row" hidden>
+          <p class="verdict__save-text">Save to your Battle Dex</p>
+          <div class="verdict__save-buttons">
+            <button type="button" id="save-a-btn" class="save-btn save-btn--red"></button>
+            <button type="button" id="save-b-btn" class="save-btn save-btn--blue"></button>
+          </div>
+        </div>
+
+        <div class="verdict__actions">
+          <button type="button" id="verdict-new-btn" class="nav-btn nav-btn--primary">New fight</button>
+          <button type="button" id="verdict-dex-btn" class="nav-btn">Battle Dex</button>
+        </div>
+      </section>
 
     </div>
 
@@ -96,25 +161,28 @@
          Cards are drawn by app.js from localStorage. -->
     <section class="dex" id="dex-view" aria-labelledby="dex-title" hidden>
       <div class="dex__header">
-        <h2 id="dex-title" class="dex__title" tabindex="-1">Battle Dex</h2>
-        <span class="dex__count" id="dex-count">0 fighters</span>
-      </div>
+        <div class="dex__heading">
+          <p class="kicker">// Your collection</p>
+          <h2 id="dex-title" class="dex__title" tabindex="-1">Battle Dex</h2>
+          <span class="dex__count" id="dex-count">0 fighters</span>
+        </div>
 
-      <!-- How full localStorage is. Portraits take up most of the space. -->
-      <div class="storage" id="storage">
-        <div class="storage__bar"><div class="storage__fill" id="storage-fill"></div></div>
-        <span class="storage__label" id="storage-label"></span>
+        <!-- How full localStorage is. Portraits take up most of the space. -->
+        <div class="storage" id="storage">
+          <span class="storage__label" id="storage-label"></span>
+          <div class="storage__bar"><div class="storage__fill" id="storage-fill"></div></div>
+        </div>
       </div>
 
       <div class="dex__actions">
-        <button type="button" id="last-fight-btn" class="nav-btn" hidden>Back to last fight</button>
+        <button type="button" id="last-fight-btn" class="nav-btn" hidden>← Back to last fight</button>
         <button type="button" id="new-fight-btn" class="nav-btn nav-btn--primary">New fight</button>
         <button type="button" id="clear-dex-btn" class="nav-btn nav-btn--danger-outline" hidden>Clear all</button>
       </div>
 
       <ul class="dex__grid" id="dex-grid"></ul>
 
-      <p class="dex__empty" id="dex-empty">No fighters yet. Start a fight to fill your Dex!</p>
+      <p class="dex__empty" id="dex-empty">No fighters yet. Win a fight, save your fighters, and they'll show up here.</p>
     </section>
 
   </main>
@@ -124,7 +192,11 @@
   <dialog class="confirm" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <form method="dialog" class="confirm__body">
       <img class="confirm__img" id="confirm-img" alt="" hidden>
-      <p class="confirm__icon" id="confirm-icon" aria-hidden="true">🗑️</p>
+      <span class="confirm__icon" id="confirm-icon" aria-hidden="true">
+        <svg width="44" height="44" viewBox="0 0 24 24">
+          <path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
       <h2 class="confirm__title" id="confirm-title"></h2>
       <p class="confirm__text" id="confirm-text"></p>
       <div class="confirm__actions">

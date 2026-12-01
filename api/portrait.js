@@ -11,10 +11,12 @@ import { checkRateLimit } from "./_ratelimit.js";
 
 const MAX_NAME_LENGTH = 50; // same limit as app.js and api/fight.js
 
-// Cheapest settings that still look good: images are the app's main cost.
+// Images are the app's main cost. "medium" quality costs more than "low", but "low" lost
+// too much detail: fighters came out generic instead of looking like themselves.
+// Set it back to "low" to save money.
 const IMAGE_MODEL = "gpt-image-1-mini";
 const IMAGE_SIZE = "1024x1024";
-const IMAGE_QUALITY = "low";
+const IMAGE_QUALITY = "medium";
 
 // Error codes OpenAI uses when its safety system blocks an image prompt.
 const MODERATION_CODES = new Set([

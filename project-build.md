@@ -185,7 +185,10 @@ Stuck or want more detail? Ask Claude: *"Help me with Stage N."*
 
 **Pick**
 
-13. **A small "Fight" button on each card** puts that fighter into the first empty corner and switches back to the arena. The fighter keeps their saved portrait, so no new image is needed.
+13. **Two small buttons on each card, "Red" and "Blue"**, put that fighter into the corner the player chose and switch back to the arena. Only that corner changes, so either fighter can be swapped out. The fighter keeps their saved portrait, so no new image is needed.
+    - The Quick pick chips in the arena use a **"Send to: Red | Blue"** switch. It moves to the other corner after a pick if that one is empty, and follows whichever name box was clicked last.
+    - Picking while a finished fight is on screen clears that result but keeps the other fighter. The same fighter can't be in both corners, and picking is blocked while the judge is deciding.
+    - A **"✕ Clear arena"** button under FIGHT empties both corners. It shows whenever a corner has a name, and is disabled while judging.
 
 **Delete**
 
